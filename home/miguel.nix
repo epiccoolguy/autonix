@@ -61,6 +61,7 @@
     cilium-cli
     cosign
     crane
+    grype # the triage's deployed-image scan (mlzw-infra decisions/0049 §5)
     kubeconform
     kustomize
     podman-compose
@@ -183,6 +184,11 @@
       ProgramArguments = [
         "${pkgs.writeShellScript "renovate-triage" ''
           echo "== $(date)"
+          # Grype's ghcr read token for the deployed-image scan (mlzw-infra decisions/0049 §5):
+          # only these lines of ~/.env reach the run, not the other secrets there.
+          set -a
+          source <(grep '^GRYPE_REGISTRY_AUTH_[A-Z]*=' "$HOME/.env" 2>/dev/null)
+          set +a
           dir=${config.home.homeDirectory}/.local/state/renovate-triage/mlzw-infra
           if ! { [ -d "$dir/.git" ] || git clone -q https://github.com/mlzw-dev/mlzw-infra.git "$dir"; } ||
             ! cd "$dir" ||
