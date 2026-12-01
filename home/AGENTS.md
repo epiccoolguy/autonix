@@ -12,6 +12,7 @@ macOS, but the GNU/Linux userland precedes Apple's BSD tools in `PATH` - assume 
 - For code/config changes, review and simplify the diff: question each added construct and remove unneeded structure and speculative behavior while preserving correctness and real boundaries. Run applicable static checks then tests, fix findings caused by the change, and rerun affected checks. Report failures and skipped checks plainly.
 - Secrets: read tokens from the environment or `~/.env`; never print them or write them anywhere else.
 - Never change cluster state directly - GitOps only.
+- Ship to production, then fix forward: a reversible change merges and deploys as soon as checks are green and reviews raise no P0/P1; watch it live and fix forward or roll back at once. No soak periods, dry-run weeks or "wait for a window" unless I ask; keep only the gates that protect irreversible changes (backup and rollback path) and my owner-only steps.
 - Plans for my review: concise but unambiguous. Use numbered concrete steps, followed by unresolved questions, if any.
 
 ## Read before the matching work
