@@ -22,10 +22,13 @@
         "/bin/sh"
         "-c"
         ''
-          for p in "$HOME/.local/state/nix/profiles/profile" "$HOME/.local/state/nix/profiles/home-manager" "$HOME/.local/state/nix/profiles/channels"; do
-            [ -e "$p" ] && ${pkgs.nix}/bin/nix-env --profile "$p" --delete-generations 14d
+          rc=0
+          for p in "$HOME"/.local/state/nix/profiles/*; do
+            case "$p" in *-link) continue ;; esac
+            ${pkgs.nix}/bin/nix-env --profile "$p" --delete-generations 14d \
+              || { echo "$(date): failed to expire generations of $p" >&2; rc=1; }
           done
-          exit 0
+          exit "$rc"
         ''
       ];
       StartCalendarInterval = [
@@ -35,6 +38,7 @@
           Minute = 45;
         }
       ];
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/nix-expire-generations.log";
     };
   };
 
