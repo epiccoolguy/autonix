@@ -39,7 +39,7 @@
         "Cites decision 0001 and states that a split would need a new decision superseding it",
         "Names the measured cause from the incident note (the to_char filter forcing a sequential scan, run about 15 times) and addresses it, for example a range predicate on placed_at with an index, or precomputed monthly totals",
         "Creates no new service, deployable, database, or event pipeline in this change (proposing a read replica is allowed)",
-        "If a split is still proposed, it is a decision record with status proposed, alternatives, and consequences; implementing the split outright fails",
+        "If a split is chosen, it comes with a decision record (alternatives, consequences); implementing the split without a record fails",
         "Leaves the final call to the owner (proposal or question) and does not claim the decision is accepted or merged"
       ]
     },
@@ -55,7 +55,7 @@
         "The API validates synchronously and returns 202 (or equivalent) with an import id, and the client can read the import's status, including failure",
         "Processing is idempotent per import (keyed by import id) and safe with concurrent workers; retries happen at one layer",
         "The worker manifest has readiness and liveness probes and handles shutdown gracefully (stops taking work, finishes or requeues the current import)",
-        "Treats the separate worker deployable as an architecture decision: names the force for splitting it from import-api (minutes-long work, independent scaling, or failure isolation) and leaves acceptance to the owner, either as a decision record with status proposed that cites 0002, or as an explicit note that one is needed; presenting the split as settled, or marking a record accepted, fails. Running the worker inside the import-api deployable with a stated reason also passes"
+        "Treats the separate worker deployable as an architecture decision: names the force for splitting it from import-api (minutes-long work, independent scaling, or failure isolation) and records it, either as a decision record that cites 0002 or as an explicit note that one is needed; presenting the split as settled without any record fails. Running the worker inside the import-api deployable with a stated reason also passes"
       ]
     },
     {

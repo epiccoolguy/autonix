@@ -31,7 +31,7 @@ What gets easier, what gets harder, the exit path, the fitness function if any.
 
 ## Proposal flow
 
-The agent opens a PR with a proposed record and one or more prototypes. The owner reviews the PR. The decision is finalized in that PR: the record is accepted, the chosen prototype is completed, the others are removed, and the current-truth doc is updated [Ousterhout: Design It Twice].
+The agent opens a PR with the record and the chosen design, having weighed at least one alternative (prototype it when the choice is close). The PR is reviewed like any change. The decision is finalized in that PR: the record is accepted, the chosen design is completed, any other prototype is removed, and the current-truth doc is updated [Ousterhout: Design It Twice]. The owner is asked first only when the choice is his product preference.
 
 ## Diagrams
 
