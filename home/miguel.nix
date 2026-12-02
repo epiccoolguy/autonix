@@ -195,7 +195,7 @@
       RunAtLoad = false;
       EnvironmentVariables = {
         HOME = config.home.homeDirectory;
-        PATH = "/etc/profiles/per-user/miguel/bin:/usr/bin:/bin";
+        PATH = "/etc/profiles/per-user/miguel/bin:/opt/homebrew/bin:/usr/bin:/bin";
       };
       StandardOutPath = "${config.home.homeDirectory}/Library/Logs/renew-agent-tokens.log";
       StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/renew-agent-tokens.log";
