@@ -11,6 +11,13 @@
   home.username = "miguel";
   home.homeDirectory = "/Users/miguel";
 
+  # nix-darwin's root GC leaves this user's home-manager generations; collect them too.
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 14d";
+  };
+
   programs.ghostty = {
     enable = true;
     # The app comes from the homebrew cask; nixpkgs ghostty is broken on darwin.
