@@ -9,6 +9,16 @@
   nix.settings.keep-outputs = true;
   nix.settings.keep-derivations = true;
   nix.optimise.automatic = true;
+  # optimise only deduplicates; without GC every generation stays forever (157 GB of /nix by 2026-12-02).
+  nix.gc = {
+    automatic = true;
+    interval = {
+      Weekday = 0;
+      Hour = 3;
+      Minute = 15;
+    };
+    options = "--delete-older-than 14d";
+  };
 
   # Keep the reported version aligned with the overridden brew-src input.
   nix-homebrew.package = inputs.nix-homebrew.inputs.brew-src // {
