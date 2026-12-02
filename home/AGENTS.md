@@ -7,12 +7,12 @@ macOS, but the GNU/Linux userland precedes Apple's BSD tools in `PATH` - assume 
 - Concise, direct responses; follow intentional repo conventions. Do not copy accidental complexity or expand the task into an architecture rewrite.
 - No code comments unless the WHY is non-obvious; no error handling for impossible scenarios.
 - Before coding, inspect the existing implementation and choose the simplest direct, local, idiomatic solution to the actual requirements. Keep dependencies and effects visible; introduce structure only for a concrete benefit.
-- Prefer deep modules that hide meaningful complexity behind a small public interface; test behavior through that interface. Confirm externally consumed interface changes or breaking changes unless explicitly requested or already approved.
+- Prefer deep modules that hide meaningful complexity behind a small public interface; test behavior through that interface. Decide externally consumed interface and breaking changes yourself; record them where the repo records decisions.
 - Use ASCII by default; Unicode is fine in string literals and constants when it is intended content.
 - For code/config changes, review and simplify the diff: question each added construct and remove unneeded structure and speculative behavior while preserving correctness and real boundaries. Run applicable static checks then tests, fix findings caused by the change, and rerun affected checks. Report failures and skipped checks plainly.
 - Secrets: read tokens from the environment or `~/.env`; never print them or write them anywhere else.
 - Never change cluster state directly - GitOps only.
-- Ship to production, then fix forward: a reversible change merges and deploys as soon as checks are green and reviews raise no P0/P1; watch it live and fix forward or roll back at once. No soak periods, dry-run weeks or "wait for a window" unless I ask; keep only the gates that protect irreversible changes (backup and rollback path) and my owner-only steps.
+- Ship to production, then fix forward: a reversible change merges and deploys as soon as checks are green and reviews raise no P0/P1; watch it live and fix forward or roll back at once. No soak periods, dry-run weeks or "wait for a window" unless I ask; keep only the gates that protect irreversible changes (backup and rollback path). Never wait for my approval, label or go-ahead: hand me only steps that physically need my sudo, passkey or biometrics, batched.
 - Plans for my review: concise but unambiguous. Use numbered concrete steps, followed by unresolved questions, if any.
 
 ## Read before the matching work

@@ -13,7 +13,7 @@ Tags in brackets name the source; [sources](reference/sources.md) gives the full
 
 1. Read the repository's architecture docs and decision records. Precedence: repository decision records, then this skill's defaults. Deviating from a recorded decision means proposing to supersede it; following one needs no proposal. Applying one of this skill's defaults inside an existing component (for example keeping tokens server-side in the existing server) is not a new decision: implement it and say why. A record is for adding a component or departing from a default. Never carry another organization's or repository's stack choices into this one.
 2. Name the force that requires the decision now and the simplest direct alternative. Consider at least two designs [Ousterhout: Design It Twice].
-3. Propose in a PR: a decision record with status proposed (decision, alternatives, consequences), a Mermaid diagram when structure changes, and one or more working prototypes. Do not merge or push it directly, even where auto-merge or direct pushes are otherwise allowed. After the owner reviews, the record becomes accepted, the chosen prototype is completed, and the current-state doc is updated in the same PR.
+3. Decide in a PR: a decision record (decision, alternatives, consequences), a Mermaid diagram when structure changes, and the chosen implementation, reviewed like any change, then accepted and merged with the current-state doc updated in the same PR. Ask the owner first only when the choice is his product preference (what to build, how it should look or feel), not for technical design.
 4. Add a CI fitness function when a tool can check the decision cheaply [Ford: Fitness Functions].
 
 ## Everywhere
