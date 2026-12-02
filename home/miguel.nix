@@ -11,11 +11,31 @@
   home.username = "miguel";
   home.homeDirectory = "/Users/miguel";
 
-  # nix-darwin's root GC leaves this user's home-manager generations; collect them too.
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 14d";
+  # nix-darwin's root GC (Sundays 03:15) sweeps the store but leaves this user's profile generations
+  # (~/.local/state/nix/profiles): expire those just before it. Not nix-collect-garbage as this user: its
+  # store sweep fails on macOS-protected .app bundles ("Operation not permitted"). Not home-manager's
+  # nix.gc: on darwin it passes its options to launchd as one argument.
+  launchd.agents.nix-expire-generations = {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "/bin/sh"
+        "-c"
+        ''
+          for p in "$HOME/.local/state/nix/profiles/profile" "$HOME/.local/state/nix/profiles/home-manager" "$HOME/.local/state/nix/profiles/channels"; do
+            [ -e "$p" ] && ${pkgs.nix}/bin/nix-env --profile "$p" --delete-generations 14d
+          done
+          exit 0
+        ''
+      ];
+      StartCalendarInterval = [
+        {
+          Weekday = 0;
+          Hour = 2;
+          Minute = 45;
+        }
+      ];
+    };
   };
 
   programs.ghostty = {
