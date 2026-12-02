@@ -34,6 +34,16 @@ Do not commit. Report what changed and what you could not verify.
 
 For diagnosis (after two failed fix attempts, or when the root cause stays unclear after investigating) and research, run read-only (Codex on Sol, Mistral with `--read-only`) and leave your own hypothesis out of the brief, so the second opinion stays independent.
 
+## Delegating whole work items
+
+When a session has several independent work items (each its own PR, in its own files), give each to a `general-purpose` Claude subagent with `isolation: "worktree"`, running in parallel, and keep the plan, the coordination and the report yourself. Unlike Codex and Mistral slices, these subagents carry a work item end to end: they implement, run the checks, run the Codex and Mistral reviews, open the PR, merge it on green and verify it live, under the repo's rules.
+
+- Write the brief as for a slice, plus everything the agent cannot see: the owner's words, the repo rules that bite (identity script, commit trailer, rebase before the first push, no force-push), what is in and out of scope, which other agent or session owns neighboring work, and the report you want back.
+- Tell it to run its Codex and Mistral reviews sequentially, not in parallel, so a laptop running several agents is not overloaded.
+- Never hand an agent a step that acts as the owner's account; an owner-account action is the main session's, on the owner's direct instruction.
+- Check for a concurrent session (a scheduled triage run, another agent) working the same items before delegating, and tell each agent what the other owns.
+- Treat its report as a claim: verify the merge and the live state yourself before reporting it, then remove its worktree and branches once its PRs are merged.
+
 ## Integrating a slice
 
 1. Treat the delegate's report as a claim. Run `git status` and revert its new or changed files outside the brief's scope. After a Mistral slice, also check `git log` and `git reflog` show no new commits, and nothing was pushed.
