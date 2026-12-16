@@ -16,6 +16,8 @@ Automatically set up a system using Nix.
    /bin/zsh -c "$(curl -fsSL https://raw.githubusercontent.com/epiccoolguy/autonix/HEAD/install.sh)" --ca-bundle
    ```
 
+   The corporate profile uses the exported macOS CA bundle for both Nix downloads and the daemon's source fetches. If IT rotates the CA, refresh the bundle with `createcacerts` before rebuilding.
+
 Update using the following command:
 
 ```sh

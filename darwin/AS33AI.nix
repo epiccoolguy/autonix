@@ -1,6 +1,9 @@
 {
   ...
 }:
+let
+  certPath = "/usr/local/share/ca-certificates/cacerts.crt";
+in
 {
   imports = [ ./common.nix ];
 
@@ -17,6 +20,8 @@
   ];
 
   nix.extraOptions = ''
-    ssl-cert-file = /usr/local/share/ca-certificates/cacerts.crt
+    ssl-cert-file = ${certPath}
   '';
+
+  launchd.daemons.nix-daemon.serviceConfig.EnvironmentVariables.NIX_SSL_CERT_FILE = certPath;
 }
