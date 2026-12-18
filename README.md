@@ -27,6 +27,12 @@ switch
 
 The repository also runs a daily GitHub Action that refreshes `flake.lock`, skips any source newer than 24 hours, validates the updated flake on macOS, and opens a pull request when the filtered lockfile changes.
 
+## pnpm
+
+During `switch`, Home Manager uses the nixpkgs pnpm to install a user-local pnpm 12 if the available version is below 12.16. An update failure warns without blocking activation. The user-local binary takes precedence on `PATH`; project version pins still apply.
+
+Keep registry credentials in `~/.config/pnpm/auth.ini` and any user-level registry routing in `~/.npmrc`. If you already have a local `~/.config/pnpm/config.yaml`, back it up after migrating credentials and routing so Home Manager can link its managed file.
+
 ## Linux-like command line
 
 The shell stays zsh, but `home.packages` puts the GNU/Linux userland (coreutils, findutils, grep, sed, awk, tar, util-linux, procps, ...) ahead of Apple's BSD tools in `PATH`, so commands and scripts behave as on a Linux machine and the package list can be shared with a future Linux host. Agents get bash-compatible behavior too: Claude Code runs its commands in nix bash 5, Codex and Antigravity use zsh, which passes unmatched globs through like bash (`NO_NOMATCH`), and Copilot CLI hard-codes `/bin/bash` 3.2. None of the others follow `$SHELL`. Scripts use `#!/usr/bin/env bash`, never `/bin/bash` (3.2).

@@ -602,19 +602,31 @@ in
 
   # Global Node.js behind pnpm's `node` shim, pinned to the nixpkgs nodejs_24
   # version so it matches the nix node that non-shell contexts still use.
-  # Activation has no session vars, so pass pnpm's dirs explicitly; global
-  # installs refuse to run unless the global bin dir is on PATH. Offline
-  # switches only warn.
+  # Activation has no session vars, so pass pnpm's dirs explicitly.
   home.activation.pnpmNode = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    run env \
-      PATH="${config.xdg.dataHome}/pnpm/bin:$PATH" \
-      PNPM_HOME="${config.xdg.dataHome}/pnpm" \
-      XDG_CONFIG_HOME="${config.xdg.configHome}" \
-      XDG_DATA_HOME="${config.xdg.dataHome}" \
-      XDG_STATE_HOME="${config.xdg.stateHome}" \
-      XDG_CACHE_HOME="${config.xdg.cacheHome}" \
-      ${pkgs.pnpm}/bin/pnpm runtime set node ${pkgs.nodejs_24.version} -g </dev/null \
-      || warnEcho "pnpm: could not install global Node.js ${pkgs.nodejs_24.version}"
+    (
+      export PNPM_HOME="${config.home.sessionVariables.PNPM_HOME}"
+      export PATH="$PNPM_HOME/bin:$PATH"
+      export XDG_CONFIG_HOME="${config.xdg.configHome}"
+      export XDG_DATA_HOME="${config.xdg.dataHome}"
+      export XDG_STATE_HOME="${config.xdg.stateHome}"
+      export XDG_CACHE_HOME="${config.xdg.cacheHome}"
+      cd "$HOME"
+
+      pnpm_min=12.16.0
+      pnpm_version=${pkgs.pnpm.version}
+      if [[ -x "$PNPM_HOME/bin/pnpm" ]]; then
+        pnpm_version=$(PNPM_CONFIG_PM_ON_FAIL=ignore "$PNPM_HOME/bin/pnpm" --version) || pnpm_version=
+      fi
+      if ! [[ "$pnpm_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+         ! printf '%s\n' "$pnpm_min" "$pnpm_version" | ${pkgs.coreutils}/bin/sort -VC; then
+        CI=true PNPM_CONFIG_PM_ON_FAIL=ignore run ${lib.getExe pkgs.pnpm} self-update ">=$pnpm_min <13" </dev/null \
+          || warnEcho "pnpm: could not update to $pnpm_min or newer; check registry access and credentials"
+      fi
+
+      run ${lib.getExe pkgs.pnpm} runtime set node ${pkgs.nodejs_24.version} -g </dev/null \
+        || warnEcho "pnpm: could not install global Node.js ${pkgs.nodejs_24.version}"
+    )
   '';
 
   # kubernetes-mcp-server 0.0.68 dropped its CLI flags for a TOML config. Read-only, pinned
