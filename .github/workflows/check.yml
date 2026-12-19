@@ -12,19 +12,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    # Each runner builds the hosts of its own system. The macOS name is the
-    # required check (branch ruleset, scripts/create_pr.py), so it stays as is.
-    name: ${{ matrix.name }}
+  build:
+    # Each runner builds the hosts of its own system.
+    name: Build hosts (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Check flake
-            os: macos-latest
-          - name: Check flake (Linux)
-            os: ubuntu-latest
+        os: [macos-latest, ubuntu-latest]
     steps:
       # The NixOS closure (texliveFull, JDKs, cloud SDKs) outgrows the runner's free disk.
       - name: Free disk space
@@ -53,3 +48,13 @@ jobs:
             grep -E '(^|[[:space:]])warning:[[:space:]]' check.log | awk '!seen[$0]++' || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The required check (branch ruleset, scripts/create_pr.py): passes only when every host builds.
+  check:
+    name: Check flake
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all builds
+        run: test "${{ needs.build.result }}" = success
