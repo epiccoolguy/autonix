@@ -36,7 +36,8 @@ let
   # Official Argo CD MCP server (npm `argocd-mcp`), reachable on the LAN/VPN only. Reads
   # the token from ~/.env at startup, so no client config stores it and rotating is
   # re-running mlzw-infra's scripts/build-argocd-agent-token.sh plus a server restart.
-  # On PATH too, so Codex and Vibe configs call it by name.
+  # Both wrappers are on PATH too, so Codex and Vibe configs reach them via
+  # /etc/profiles/per-user/<user>/bin, a path that survives rebuilds.
   argocdMcp = pkgs.writeShellApplication {
     name = "argocd-mcp";
     runtimeInputs = [
@@ -47,6 +48,22 @@ let
       ARGOCD_API_TOKEN="$(grep '^ARGOCD_API_TOKEN=' "$HOME/.env" | cut -d= -f2-)"
       export ARGOCD_API_TOKEN
       exec pnpx argocd-mcp@latest stdio
+    '';
+  };
+
+  # Prints the GitHub MCP auth header from ~/.env when a client connects, so the PAT never
+  # reaches the store or a config file. Claude's headersHelper and Codex's
+  # http_headers_helper both take this JSON.
+  githubMcpHeaders = pkgs.writeShellApplication {
+    name = "github-mcp-headers";
+    runtimeInputs = [
+      pkgs.gnugrep
+      pkgs.coreutils
+      pkgs.jq
+    ];
+    text = ''
+      pat="$(grep '^GITHUB_PAT=' "$HOME/.env" | cut -d= -f2-)"
+      jq -n --arg pat "$pat" '{Authorization: ("Bearer " + $pat)}'
     '';
   };
 in
@@ -63,6 +80,7 @@ in
   # lists the macOS-native tools kept instead and why.
   home.packages = with pkgs; [
     argocdMcp
+    githubMcpHeaders
     ansible
     argo-workflows
     argocd
@@ -659,25 +677,10 @@ in
       "claude-code-setup"
     ] (name: "${inputs.claude-plugins-official}/plugins/${name}");
     mcpServers = {
-      # headersHelper reads the PAT from ~/.env when the server connects, so it never
-      # reaches the store.
       github = {
         type = "http";
         url = "https://api.githubcopilot.com/mcp";
-        headersHelper = lib.getExe (
-          pkgs.writeShellApplication {
-            name = "github-mcp-headers";
-            runtimeInputs = [
-              pkgs.gnugrep
-              pkgs.coreutils
-              pkgs.jq
-            ];
-            text = ''
-              pat="$(grep '^GITHUB_PAT=' "$HOME/.env" | cut -d= -f2-)"
-              jq -n --arg pat "$pat" '{Authorization: ("Bearer " + $pat)}'
-            '';
-          }
-        );
+        headersHelper = lib.getExe githubMcpHeaders;
       };
       argocd = {
         command = lib.getExe argocdMcp;
