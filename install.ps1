@@ -1,0 +1,87 @@
+# Bootstraps Miguels-Desktop: WSL with NixOS-WSL, configured by this flake. Safe to re-run.
+# irm https://raw.githubusercontent.com/epiccoolguy/autonix/HEAD/install.ps1 | iex
+$ErrorActionPreference = 'Stop'
+$HostName = 'Miguels-Desktop'
+$Distro = 'NixOS'
+$NixosWslVersion = '2611.7.3'
+$NixosWslSha256 = 'f82eb19021d8c5811a485691a41285565f3e901a7446ba4696d79492e86e72c9'
+$Raw = 'https://raw.githubusercontent.com/epiccoolguy/autonix/HEAD'
+$env:WSL_UTF8 = '1'
+
+if (-not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-NoExit','-Command',"irm $Raw/install.ps1 | iex"
+    return
+}
+
+$RebootNeeded = $false
+if ($env:COMPUTERNAME -ine $HostName) {
+    Rename-Computer -NewName $HostName -Force
+    $RebootNeeded = $true
+}
+
+$Feature = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
+$WslVersion = $true
+try { wsl.exe --version; if ($LASTEXITCODE) { $WslVersion = $false } } catch { $WslVersion = $false }
+if ($Feature.State -ne 'Enabled' -or -not $WslVersion) {
+    wsl.exe --install --no-distribution
+    if ($LASTEXITCODE) { throw 'WSL installation failed.' }
+    $RebootNeeded = $true
+} else {
+    wsl.exe --update
+    if ($LASTEXITCODE) { throw 'WSL update failed.' }
+}
+if ($RebootNeeded) { Write-Host 'Reboot, then run the same command again.'; return }
+
+powercfg /change standby-timeout-ac 0
+if ($LASTEXITCODE) { throw 'Failed to disable AC sleep.' }
+$WingetConfig = Join-Path $env:TEMP 'autonix-configuration.winget'
+Invoke-WebRequest "$Raw/windows/configuration.winget" -OutFile $WingetConfig
+winget configure --file $WingetConfig --accept-configuration-agreements --disable-interactivity
+if ($LASTEXITCODE) { throw 'WinGet configuration failed.' }
+
+$WslConfig = Join-Path $env:USERPROFILE '.wslconfig'
+$MemoryGb = [math]::Floor(((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory * 0.75) / 1GB)
+$WslContent = "[wsl2]`nmemory=$($MemoryGb)GB`nnetworkingMode=mirrored`n[experimental]`nsparseVhd=true`n"
+$ExistingDistros = wsl.exe --list --quiet
+if ($LASTEXITCODE) { throw 'Failed to list WSL distributions.' }
+$DistroExists = (($ExistingDistros -replace "`0", '').Trim() -split "`r?`n") -contains $Distro
+if (-not (Test-Path $WslConfig) -or [IO.File]::ReadAllText($WslConfig) -cne $WslContent) {
+    [IO.File]::WriteAllText($WslConfig, $WslContent, [Text.UTF8Encoding]::new($false))
+    if ($DistroExists) { Write-Host "Run 'wsl --shutdown' to apply the new .wslconfig." }
+}
+
+if (-not $DistroExists) {
+    $Image = Join-Path $env:TEMP 'nixos.wsl'
+    Invoke-WebRequest "https://github.com/nix-community/NixOS-WSL/releases/download/$NixosWslVersion/nixos.wsl" -OutFile $Image
+    if ((Get-FileHash $Image -Algorithm SHA256).Hash -ine $NixosWslSha256) { throw 'NixOS-WSL SHA256 mismatch.' }
+    wsl.exe --install --from-file $Image --name $Distro --no-launch
+    if ($LASTEXITCODE) { throw 'NixOS-WSL installation failed.' }
+}
+
+function Invoke-Nixos([string]$Script) {
+    wsl.exe -d $Distro -u root --exec /run/current-system/sw/bin/bash -lc $Script
+    if ($LASTEXITCODE) { throw "NixOS command failed: $Script" }
+}
+
+# The image predates our nix.settings, so the first build passes the flakes and cache settings itself.
+$Rebuild = "--flake /etc/nix-darwin#$HostName --option extra-experimental-features 'nix-command flakes' --option extra-substituters https://cache.numtide.com --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+Invoke-Nixos "[ -d /etc/nix-darwin/.git ] || nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git -c git clone https://github.com/epiccoolguy/autonix /etc/nix-darwin"
+# NixOS-WSL changes the default user with `boot` and a restart, not `switch`.
+wsl.exe -d $Distro -u root --exec /run/current-system/sw/bin/id miguel *> $null
+if ($LASTEXITCODE) {
+    Invoke-Nixos "nixos-rebuild boot $Rebuild"
+    wsl.exe --terminate $Distro
+    if ($LASTEXITCODE) { throw 'Failed to restart NixOS after the first build.' }
+}
+Invoke-Nixos "chown -R miguel:users /etc/nix-darwin && nixos-rebuild switch $Rebuild"
+
+# Mirrored networking puts WSL behind the Hyper-V firewall, which blocks inbound ssh from the LAN.
+Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Allow
+# WSL stops once its last process exits; this keeps it (sshd, agent sessions) up from boot.
+$Action = New-ScheduledTaskAction -Execute 'wsl.exe' -Argument "-d $Distro --exec /run/current-system/sw/bin/sleep infinity"
+$Trigger = New-ScheduledTaskTrigger -AtStartup
+$Principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType S4U
+$Settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'autonix-wsl' -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Force | Out-Null
+if ((Get-ScheduledTask -TaskName 'autonix-wsl').State -ne 'Running') { Start-ScheduledTask -TaskName 'autonix-wsl' }
+Write-Host "Next: open 'wsl -d NixOS', then sign in: gh auth login, claude, codex, agy, vibe."

@@ -1,0 +1,43 @@
+# 0002. Windows desktop as a NixOS-WSL host
+
+Status: proposed (prototype pending on the desktop)
+
+## Context
+
+The MacBook Air runs out of memory and CPU for the mlzw stack (local clusters, container builds) alongside several agent sessions. A Windows 11 desktop on the same hp network has the capacity, and it should be managed from this flake like the Macs.
+
+Findings (2026-12):
+
+- No nix-darwin equivalent manages the Windows host itself; native Nix on Windows is experimental. WinGet Configuration is the closest declarative tool for the Windows side.
+- NixOS-WSL (2611.7.3) runs NixOS with native systemd under WSL2, so system services, users and sysctls come from the flake. Debian or Ubuntu plus Nix would manage only the user environment.
+- WSL2 is roughly 13% slower than bare metal; repositories on `/mnt/c` (9P) are 30-50x slower on small-file work, so everything lives on the distro's ext4.
+- WSL stops a distro shortly after its last process exits; memory defaults to 50% of RAM; only VHDs created after `sparseVhd=true` give space back.
+- Prebuilt vendor binaries (VS Code and Zed remote servers) need `nix-ld` on NixOS. Claude Code and Codex sandbox with bubblewrap, which works in WSL2.
+- Claude in Chrome is unsupported in WSL.
+- numtide/llm-agents.nix packages claude-code, codex, antigravity-cli, mistral-vibe and copilot-cli daily with a binary cache; its claude-code matched the Homebrew cask's version, ahead of nixpkgs.
+
+## Decision
+
+- Host `Miguels-Desktop` (Windows computer name, NixOS hostname and `nixosConfigurations` attribute) runs NixOS-WSL with profile `miguel` (`nixos/miguel.nix` importing `nixos/common.nix`) and shares `home/` with the Macs; macOS-only settings are guarded with `pkgs.stdenv.hostPlatform.isDarwin`.
+- The user's home is `/Users/miguel`, as on macOS, because the shared agent configs hard-code it.
+- The repo is cloned to `/etc/nix-darwin`, so the out-of-store symlinks need no change; `switch` runs `nixos-rebuild`.
+- Agent CLIs come from the `llm-agents` input, pinned in `flake.lock` and bumped by the daily update; its cache is configured system-wide.
+- Docker runs rootful and natively (kind supports it best); the Mac keeps podman.
+- Access: Remote Control for Claude sessions; `sshd` (keys only, the Mac's Secure Enclave key) over the hp LAN or VPN for everything else. No Tailscale and no RDP.
+- Each machine signs in separately (`gh`, agents, `~/.env` tokens); no credentials are copied. Git uses HTTPS through `gh`.
+- Scheduled jobs (Renovate triage, token renewal) stay on the Mac only.
+- `install.ps1` bootstraps the Windows side idempotently: computer name, WSL, `windows/configuration.winget`, `.wslconfig` (mirrored networking, 75% of RAM, sparse VHD), the NixOS-WSL image (pinned by SHA-256), the first build, the Hyper-V firewall and a boot-time keep-alive task.
+- CI builds the NixOS host on Linux alongside the macOS hosts, so the auto-merged daily update cannot break it unnoticed.
+
+## Alternatives
+
+- Debian/Ubuntu WSL with Nix and standalone Home Manager: no `nix-ld` needed, but services, users and sysctls stay imperative.
+- Hyper-V NixOS VM: own kernel and modules, runs without a Windows sign-in; loses WSL's memory reclaim and interop. Revisit if a CNI needs kernel modules WSL lacks or the keep-alive task proves unreliable.
+- Dual-boot NixOS: best performance, but Windows is unavailable while it runs.
+- Vendor installers with `nix-ld`: as fresh as the casks but unpinned and outside the flake.
+
+## Consequences
+
+- Browser checks run from the Mac's Chrome against the desktop's dev servers over the LAN.
+- The Hyper-V firewall allows all inbound LAN traffic to WSL; services listening on all interfaces are reachable from the hp network.
+- Until the prototype passes on the desktop, the unverified parts are the S4U keep-alive task, starting new sessions through Remote Control, and `op` inside WSL through the Windows 1Password app.
