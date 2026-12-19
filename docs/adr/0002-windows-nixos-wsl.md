@@ -40,5 +40,5 @@ Findings (2026-12):
 
 - Browser checks run from the Mac's Chrome against the desktop's dev servers over the LAN.
 - The Hyper-V firewall allows inbound traffic to WSL from private address ranges only; services listening on all interfaces are reachable from the hp LAN and VPN.
-- The 1Password CLI (`op.exe`, used by `op` and `mlzw-admin` in WSL) is installed by hand: its winget install failed during the first bootstrap and would block the rest.
+- The 1Password CLI (`op.exe`, used by `op` and `mlzw-admin` in WSL) is installed by hand from a non-admin PowerShell: it is a per-user winget package, and the elevated bootstrap fails on it with `APPINSTALLER_CLI_ERROR_ADMIN_CONTEXT_ACTION_PROHIBITED`.
 - Until the prototype passes on the desktop, the unverified parts are the S4U keep-alive task, starting new sessions through Remote Control, and `op` inside WSL through the Windows 1Password app.
