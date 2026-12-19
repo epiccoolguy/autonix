@@ -43,8 +43,10 @@
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.copilot-cli
   ];
 
-  # Rootful docker: kind supports it best. podman stays available from home.packages.
+  # Rootful docker: kind supports it best. podman stays available from home.packages and
+  # needs the system containers config (policy.json, registries).
   virtualisation.docker.enable = true;
+  virtualisation.containers.enable = true;
 
   # kind and k3s exhaust the defaults with a few clusters' worth of watchers.
   boot.kernel.sysctl = {

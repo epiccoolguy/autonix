@@ -26,7 +26,7 @@ Findings (2026-12):
 - Access: Remote Control for Claude sessions; `sshd` (keys only, the Mac's Secure Enclave key) over the hp LAN or VPN for everything else. No Tailscale and no RDP.
 - Each machine signs in separately (`gh`, agents, `~/.env` tokens); no credentials are copied. Git uses HTTPS through `gh`.
 - Scheduled jobs (Renovate triage, token renewal) stay on the Mac only.
-- `install.ps1` bootstraps the Windows side idempotently: computer name, WSL, `windows/configuration.winget`, `.wslconfig` (mirrored networking, 75% of RAM, sparse VHD), the NixOS-WSL image (pinned by SHA-256), the first build, the Hyper-V firewall and a boot-time keep-alive task.
+- `install.ps1` bootstraps the Windows side idempotently: computer name, WSL, `windows/configuration.winget`, `.wslconfig` (mirrored networking, 75% of RAM, sparse VHD), the NixOS-WSL image (pinned by SHA-256), the first build, a Hyper-V firewall rule for private ranges and a boot-time keep-alive task.
 - CI builds the NixOS host on Linux alongside the macOS hosts, so the auto-merged daily update cannot break it unnoticed.
 
 ## Alternatives
@@ -39,5 +39,5 @@ Findings (2026-12):
 ## Consequences
 
 - Browser checks run from the Mac's Chrome against the desktop's dev servers over the LAN.
-- The Hyper-V firewall allows all inbound LAN traffic to WSL; services listening on all interfaces are reachable from the hp network.
+- The Hyper-V firewall allows inbound traffic to WSL from private address ranges only; services listening on all interfaces are reachable from the hp LAN and VPN.
 - Until the prototype passes on the desktop, the unverified parts are the S4U keep-alive task, starting new sessions through Remote Control, and `op` inside WSL through the Windows 1Password app.
