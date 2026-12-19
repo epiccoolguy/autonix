@@ -168,6 +168,11 @@
         };
       };
 
+      # `nix flake check` builds every host, so CI needs no host list.
+      checks.aarch64-darwin = nixpkgs.lib.mapAttrs (
+        _: host: host.config.system.build.toplevel
+      ) self.darwinConfigurations;
+
       formatter.aarch64-darwin = nixpkgs.legacyPackages.aarch64-darwin.nixfmt;
     };
 }

@@ -25,19 +25,17 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
-      # Restore-only: PRs reuse the store the daily workflow saves on master.
-      - name: Restore Nix store
-        uses: nix-community/cache-nix-action@v7
-        with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
-          save: false
+      - name: Check flake and build all hosts
+        shell: bash
+        run: nix flake check 2>&1 | tee check.log
 
-      - name: Run flake checks
-        run: nix flake check
-
-      - name: Build darwin configurations
+      - name: Summarize nix warnings
+        if: always()
+        shell: bash
         run: |
-          for host in tests-Virtual-Machine Miguels-MacBook-Air MPCE-MBP-HKDC2N1VJ4; do
-            nix build ".#darwinConfigurations.${host}.system"
-          done
+          {
+            echo '## Nix warnings'
+            echo '```text'
+            grep -E '(^|[[:space:]])warning:[[:space:]]' check.log | awk '!seen[$0]++' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
