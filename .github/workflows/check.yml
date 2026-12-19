@@ -33,6 +33,11 @@ jobs:
       # store measured no faster than refetching from cache.nixos.org.
       - name: Install Nix
         uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
+        with:
+          # llm-agents' cache (nixos/common.nix), so the agent CLIs aren't compiled here.
+          extra-conf: |
+            extra-substituters = https://cache.numtide.com
+            extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
 
       - name: Check flake and build all hosts
         shell: bash
