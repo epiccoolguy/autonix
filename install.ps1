@@ -70,8 +70,8 @@ if (-not $DistroExists) {
     if ($LASTEXITCODE) { throw 'NixOS-WSL installation failed.' }
 }
 
-function Invoke-Nixos([string]$Script) {
-    wsl.exe -d $Distro -u root --exec /run/current-system/sw/bin/bash -lc $Script
+function Invoke-Nixos([string]$Script, [string]$User = 'root') {
+    wsl.exe -d $Distro -u $User --exec /run/current-system/sw/bin/bash -lc $Script
     if ($LASTEXITCODE) { throw "NixOS command failed: $Script" }
 }
 
@@ -87,7 +87,9 @@ if ($FirstBuild) {
     wsl.exe --terminate $Distro
     if ($LASTEXITCODE) { throw 'Failed to restart NixOS after the first build.' }
 }
-Invoke-Nixos "chown -R miguel:users /etc/nix-darwin && nixos-rebuild switch $Rebuild"
+Invoke-Nixos 'chown -R miguel:users /etc/nix-darwin'
+# Nix refuses a flake repo owned by another user, so miguel evaluates it and sudo only activates.
+Invoke-Nixos "nixos-rebuild switch --sudo $Rebuild" miguel
 # WSL read the old default user from /etc/wsl.conf when this instance started; restart once more.
 if ($FirstBuild) {
     wsl.exe --terminate $Distro
