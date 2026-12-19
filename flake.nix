@@ -9,6 +9,11 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     mac-app-util.url = "github:hraban/mac-app-util";
     nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
+    nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
+    nixos-wsl.inputs.nixpkgs.follows = "nixpkgs";
+    # Agent CLIs for NixOS, refreshed daily like the casks on darwin. Not following our
+    # nixpkgs keeps its binary cache (nixos/common.nix) hitting.
+    llm-agents.url = "github:numtide/llm-agents.nix";
     nix-homebrew.url = "github:zhaofengli-wip/nix-homebrew";
     nix-homebrew.inputs.brew-src.url = "github:Homebrew/brew/7.0.15";
     nix-homebrew.inputs.brew-src.flake = false;
@@ -42,6 +47,8 @@
       homebrew-mssql,
       homebrew-betterdisplay,
       nix-vscode-extensions,
+      nixos-wsl,
+      llm-agents,
       codex-plugin-cc,
       claude-plugins-official,
     }:
@@ -168,10 +175,35 @@
         };
       };
 
-      # `nix flake check` builds every host, so CI needs no host list.
+      nixosConfigurations = {
+        # Windows desktop running NixOS-WSL; install.ps1 bootstraps it.
+        "Miguels-Desktop" = nixpkgs.lib.nixosSystem {
+          modules = [
+            ./nixos/miguel.nix
+            nixos-wsl.nixosModules.default
+            home-manager.nixosModules.home-manager
+            {
+              networking.hostName = "Miguels-Desktop";
+              nixpkgs.overlays = [
+                inputs.nix-vscode-extensions.overlays.default
+              ];
+              home-manager.useGlobalPkgs = true;
+              home-manager.useUserPackages = true;
+              home-manager.users.miguel = import ./home/miguel.nix;
+              home-manager.extraSpecialArgs = { inherit inputs; };
+            }
+          ];
+          specialArgs = { inherit inputs; };
+        };
+      };
+
+      # `nix flake check` builds every host of the runner's system, so CI needs no host list.
       checks.aarch64-darwin = nixpkgs.lib.mapAttrs (
         _: host: host.config.system.build.toplevel
       ) self.darwinConfigurations;
+      checks.x86_64-linux = nixpkgs.lib.mapAttrs (
+        _: host: host.config.system.build.toplevel
+      ) self.nixosConfigurations;
 
       formatter.aarch64-darwin = nixpkgs.legacyPackages.aarch64-darwin.nixfmt;
     };

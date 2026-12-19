@@ -18,6 +18,18 @@ Automatically set up a system using Nix.
 
    The corporate profile uses the exported macOS CA bundle for both Nix downloads and the daemon's source fetches. If IT rotates the CA, refresh the bundle with `createcacerts` before rebuilding.
 
+## Windows (NixOS-WSL)
+
+`Miguels-Desktop` is a Windows PC running [NixOS-WSL](https://github.com/nix-community/NixOS-WSL), for heavy mlzw work and long-running agent sessions; [ADR 0002](docs/adr/0002-windows-nixos-wsl.md) records why. In an administrator PowerShell, run:
+
+```powershell
+irm https://raw.githubusercontent.com/epiccoolguy/autonix/HEAD/install.ps1 | iex
+```
+
+The script is idempotent: it renames the PC, installs WSL (reboot, then run it again), installs the Windows apps in `windows/configuration.winget`, writes `~/.wslconfig`, imports NixOS, builds this flake's `Miguels-Desktop` host, opens the Hyper-V firewall to the LAN and registers a task that keeps WSL running from boot. Windows needs no Git: the repo is cloned inside NixOS at `/etc/nix-darwin`.
+
+Then sign in once on the desktop with separate per-machine logins (`gh auth login`, `claude`, `codex`, `agy`, `vibe`), and reach it from the Mac with `ssh miguel@Miguels-Desktop.local` or Remote Control. Claude in Chrome does not work inside WSL; run browser checks from the Mac against the desktop's dev servers.
+
 Update using the following command:
 
 ```sh
@@ -25,7 +37,7 @@ python3 scripts/update_flake_lock.py
 switch
 ```
 
-The repository also runs a daily GitHub Action that refreshes `flake.lock`, skips any source newer than 24 hours, validates the updated flake on macOS, and opens a pull request when the filtered lockfile changes.
+The repository also runs a daily GitHub Action that refreshes `flake.lock`, skips any source newer than 24 hours, validates the updated flake on macOS and Linux, and opens a pull request when the filtered lockfile changes.
 
 ## pnpm
 

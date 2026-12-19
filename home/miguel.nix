@@ -16,7 +16,7 @@
   # store sweep fails on macOS-protected .app bundles ("Operation not permitted"). Not home-manager's
   # nix.gc: on darwin it passes its options to launchd as one argument.
   launchd.agents.nix-expire-generations = {
-    enable = true;
+    enable = pkgs.stdenv.hostPlatform.isDarwin;
     config = {
       ProgramArguments = [
         "/bin/sh"
@@ -42,8 +42,9 @@
     };
   };
 
+  # Ghostty runs on the Mac; the NixOS desktop is reached over ssh from it.
   programs.ghostty = {
-    enable = true;
+    enable = pkgs.stdenv.hostPlatform.isDarwin;
     # The app comes from the homebrew cask; nixpkgs ghostty is broken on darwin.
     package = null;
     settings = {
@@ -72,13 +73,16 @@
   # LaunchServices types Terminal.app owns by default: double-clicked .command
   # and .tool scripts and bare unix executables. Ghostty declares no ssh://
   # URL scheme, so those links are out of reach. duti writes are idempotent.
-  home.activation.defaultTerminal = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    for type in .command .tool public.unix-executable; do
-      $DRY_RUN_CMD ${pkgs.duti}/bin/duti -s com.mitchellh.ghostty "$type" all
-    done
-  '';
+  home.activation.defaultTerminal = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      for type in .command .tool public.unix-executable; do
+        $DRY_RUN_CMD ${pkgs.duti}/bin/duti -s com.mitchellh.ghostty "$type" all
+      done
+    ''
+  );
 
   # Applies when the machine is (re)created; this Mac has 8 GB.
+  xdg.configFile."containers/containers.conf".enable = pkgs.stdenv.hostPlatform.isDarwin;
   xdg.configFile."containers/containers.conf".text = ''
     [machine]
     memory = 3072
@@ -115,9 +119,11 @@
 
   # mlzw nodes: the cluster key is served by the 1Password SSH agent with approval per use, so
   # an agent session cannot reach a node's admin credential on its own (mlzw-infra decisions/0020).
-  programs.ssh.settings."172.22.20.* 172.17.20.* 10.10.20.*" = {
-    IdentityAgent = "\"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\"";
-  };
+  programs.ssh.settings."172.22.20.* 172.17.20.* 10.10.20.*" =
+    lib.mkIf pkgs.stdenv.hostPlatform.isDarwin
+      {
+        IdentityAgent = "\"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\"";
+      };
 
   programs.vscode.profiles.default.extensions = with pkgs.vscode-marketplace; [
     anthropic.claude-code
@@ -177,8 +183,9 @@
   # Weekly renewal of the 30-day mlzw agent credentials the MCP servers use (kubeconfig,
   # Argo CD and Grafana tokens), via mlzw-infra's script. Needs the LAN or VPN; a missed
   # run (asleep) runs on wake. Failures raise a notification so nothing expires unnoticed.
+  # Scheduled jobs run on the Mac only, so the desktop never runs them twice.
   launchd.agents.renew-agent-tokens = {
-    enable = true;
+    enable = pkgs.stdenv.hostPlatform.isDarwin;
     config = {
       ProgramArguments = [
         "${pkgs.writeShellScript "renew-agent-tokens" ''
@@ -214,7 +221,7 @@
   # Claude signs in with the long-lived `claude setup-token` token, which the owner keeps in the
   # login keychain (service claude-code-oauth-token); an interactive sign-in expires within weeks.
   launchd.agents.renovate-triage = {
-    enable = true;
+    enable = pkgs.stdenv.hostPlatform.isDarwin;
     config = {
       ProgramArguments = [
         "${pkgs.writeShellScript "renovate-triage" ''

@@ -1,0 +1,28 @@
+{
+  pkgs,
+  inputs,
+  ...
+}:
+{
+  imports = [ ./common.nix ];
+
+  wsl.defaultUser = "miguel";
+
+  users.users.miguel = {
+    # The repo's agent configs (home/claude, home/codex, home/vibe) hard-code the macOS home.
+    home = "/Users/miguel";
+    shell = pkgs.zsh;
+    extraGroups = [ "docker" ];
+    openssh.authorizedKeys.keys = [
+      "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBPO6bsiDodXwvS5joLFdMYcvL0vO2TW8p/zkmUjrV5hVlU3XhvWJfSlSwLWJLdwxsGDeG+fbEniY60xDpqoJKMoAAAAEc3NoOg== miguel@Miguels-MacBook-Air"
+    ];
+  };
+
+  # The casks in darwin/miguel.nix.
+  environment.systemPackages = with inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}; [
+    antigravity-cli
+    claude-code
+    codex
+    mistral-vibe
+  ];
+}

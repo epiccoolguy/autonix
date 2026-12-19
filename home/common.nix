@@ -78,115 +78,122 @@ in
 
   # Includes the GNU/Linux userland so the CLI behaves as on Linux; README.md
   # lists the macOS-native tools kept instead and why.
-  home.packages = with pkgs; [
-    argocdMcp
-    githubMcpHeaders
-    ansible
-    argo-workflows
-    argocd
-    awscli2
-    bashInteractive
-    bc
-    bruno
-    bruno-cli
-    bzip2
-    cargo
-    clippy
-    coreutils
-    curl
-    delve
-    deno
-    diffutils
-    dnsutils
-    ed
-    ffmpeg
-    file
-    findutils
-    flock
-    gawk
-    gettext
-    gh
-    gnugrep
-    gnum4
-    gnumake
-    gnupatch
-    gnupg
-    gnused
-    gnutar
-    golangci-lint
-    google-cloud-sdk
-    gopls
-    gradle
-    gzip
-    inetutils
-    jdk
-    k9s
-    kind
-    kubectl
-    kubelogin
-    kubernetes-helm
-    less
-    lsof
-    maven
-    mtr
-    ncurses
-    neovim
-    nixd
-    nixfmt
-    nixfmt-tree
-    nodejs_24
-    openssl
-    openstackclient
-    perl
-    pnpm
-    podman
-    procps
-    pyright
-    python3
-    ripgrep
-    rsync
-    rust-analyzer
-    rustc
-    rustfmt
-    shellcheck
-    skaffold
-    texliveFull
-    time
-    tmux
-    tree
-    typescript-language-server
-    unzip
-    util-linux
-    wget
-    which
-    xz
-    yq
-    zip
-    zstd
-    # Scripts rather than aliases so non-interactive shells (agents, Claude's `!`) and
-    # child processes have them too.
-    (writeShellScriptBin "switch" ''
-      exec sudo darwin-rebuild switch "$@"
-    '')
-    # The podman machine stays off until needed; agents stop it when done.
-    (lib.hiPrio (
-      writeShellScriptBin "podman" ''
-        podman=${lib.getExe pkgs.podman}
-        case "''${1-}" in
-          "" | machine | help | version | --help | --version | -v) ;;
-          *)
-            if [ "$("$podman" machine inspect --format '{{.State}}' 2>/dev/null)" = stopped ]; then
-              "$podman" machine start >&2
-            fi
-            ;;
-        esac
-        exec "$podman" "$@"
-      ''
-    ))
-    (writeShellScriptBin "docker" ''
-      exec podman "$@"
-    '')
-  ];
+  home.packages =
+    with pkgs;
+    [
+      argocdMcp
+      githubMcpHeaders
+      ansible
+      argo-workflows
+      argocd
+      awscli2
+      bashInteractive
+      bc
+      bruno
+      bruno-cli
+      bzip2
+      cargo
+      clippy
+      coreutils
+      curl
+      delve
+      deno
+      diffutils
+      dnsutils
+      ed
+      ffmpeg
+      file
+      findutils
+      flock
+      gawk
+      gettext
+      gh
+      gnugrep
+      gnum4
+      gnumake
+      gnupatch
+      gnupg
+      gnused
+      gnutar
+      golangci-lint
+      google-cloud-sdk
+      gopls
+      gradle
+      gzip
+      inetutils
+      jdk
+      k9s
+      kind
+      kubectl
+      kubelogin
+      kubernetes-helm
+      less
+      lsof
+      maven
+      mtr
+      ncurses
+      neovim
+      nixd
+      nixfmt
+      nixfmt-tree
+      nodejs_24
+      openssl
+      openstackclient
+      perl
+      pnpm
+      podman
+      procps
+      pyright
+      python3
+      ripgrep
+      rsync
+      rust-analyzer
+      rustc
+      rustfmt
+      shellcheck
+      skaffold
+      texliveFull
+      time
+      tmux
+      tree
+      typescript-language-server
+      unzip
+      util-linux
+      wget
+      which
+      xz
+      yq
+      zip
+      zstd
+      # Scripts rather than aliases so non-interactive shells (agents, Claude's `!`) and
+      # child processes have them too.
+      (writeShellScriptBin "switch" (
+        if pkgs.stdenv.hostPlatform.isDarwin then
+          ''exec sudo darwin-rebuild switch "$@"''
+        else
+          ''exec sudo nixos-rebuild switch --flake /etc/nix-darwin "$@"''
+      ))
+    ]
+    # The podman machine stays off until needed; agents stop it when done. NixOS runs docker natively.
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+      (lib.hiPrio (
+        writeShellScriptBin "podman" ''
+          podman=${lib.getExe pkgs.podman}
+          case "''${1-}" in
+            "" | machine | help | version | --help | --version | -v) ;;
+            *)
+              if [ "$("$podman" machine inspect --format '{{.State}}' 2>/dev/null)" = stopped ]; then
+                "$podman" machine start >&2
+              fi
+              ;;
+          esac
+          exec "$podman" "$@"
+        ''
+      ))
+      (writeShellScriptBin "docker" ''
+        exec podman "$@"
+      '')
+    ];
 
   home.sessionVariables = {
     # macOS reports en_US@rg=nlzzzz, which maps to no POSIX locale, so shells
@@ -194,9 +201,11 @@ in
     # forwarded). Pin a valid UTF-8 locale instead.
     LANG = "en_US.UTF-8";
     EDITOR = "nvim";
+    PNPM_HOME = "${config.xdg.dataHome}/pnpm";
+  }
+  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     HOMEBREW_ACCEPT_EULA = "Y";
     SSH_SK_PROVIDER = "/usr/lib/ssh-keychain.dylib";
-    PNPM_HOME = "${config.xdg.dataHome}/pnpm";
   };
 
   # pnpm's bin dir precedes nix's so its project-aware `node` shim wins: it runs
@@ -208,7 +217,7 @@ in
 
   home.shell.enableShellIntegration = true;
 
-  home.shellAliases = {
+  home.shellAliases = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     createcacerts = "security export -t certs -k /System/Library/Keychains/SystemCertificates.keychain -p > \"/usr/local/share/ca-certificates/cacerts.crt\" && security export -t certs -k /Library/Keychains/System.keychain -p >> \"/usr/local/share/ca-certificates/cacerts.crt\"";
   };
 
@@ -366,6 +375,8 @@ in
       enableDefaultConfig = false;
       settings."*" = {
         AddKeysToAgent = "yes";
+      }
+      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
         SecurityKeyProvider = "/usr/lib/ssh-keychain.dylib";
       };
     };
@@ -379,9 +390,10 @@ in
         ".gemini/worktrees/"
       ];
       settings = {
+        # NixOS-WSL has no keyring for git-credential-manager; gh keeps a per-machine token.
         credential.helper = [
           ""
-          "manager"
+          (if pkgs.stdenv.hostPlatform.isDarwin then "manager" else "!gh auth git-credential")
         ];
         credential.useHttpPath = true;
         credential.gitHubAuthModes = "browser";
@@ -393,8 +405,9 @@ in
       };
     };
 
+    # VS Code runs on the Mac and reaches the NixOS desktop over Remote-SSH.
     vscode = {
-      enable = true;
+      enable = pkgs.stdenv.hostPlatform.isDarwin;
       package = null;
 
       profiles = {
@@ -661,8 +674,8 @@ in
       };
 
   # Claude Code plugins, linked into ~/.claude/skills as personal plugins and pinned by the
-  # flake inputs. package = null: claude comes from brew. The official *-lsp plugins only
-  # carry LSP config in their marketplace entry, so it's declared via lspServers instead;
+  # flake inputs. package = null: claude comes from brew, or llm-agents on NixOS. The official
+  # *-lsp plugins only carry LSP config in their marketplace entry, so it's declared via lspServers instead;
   # the servers themselves come from home.packages above. mcpServers and lspServers ship
   # as the generated `hm` plugin, so MCP tools are named mcp__plugin_hm_<server>__*.
   # mcpServers land in the world-readable nix store: no secrets, only paths to them.
