@@ -23,7 +23,8 @@ if ($env:COMPUTERNAME -ine $HostName) {
 
 $Feature = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
 # Not `wsl.exe --version`: without WSL that runs Windows' stub, which prompts to install it.
-$WslInstalled = [bool](Get-AppxPackage -AllUsers -Name MicrosoftCorporationII.WindowsSubsystemForLinux)
+# Store and MSI installs of WSL 2+ both put the real wsl.exe under Program Files.
+$WslInstalled = (Test-Path "$env:ProgramFiles\WSL\wsl.exe") -or [bool](Get-AppxPackage -AllUsers -Name MicrosoftCorporationII.WindowsSubsystemForLinux -ErrorAction SilentlyContinue)
 if ($Feature.State -ne 'Enabled' -or -not $WslInstalled) {
     wsl.exe --install --no-distribution
     if ($LASTEXITCODE) { throw 'WSL installation failed.' }
@@ -33,6 +34,11 @@ if ($Feature.State -ne 'Enabled' -or -not $WslInstalled) {
     if ($LASTEXITCODE) { throw 'WSL update failed.' }
 }
 if ($RebootNeeded) { Write-Host 'Reboot, then run the same command again.'; return }
+
+# Once a hypervisor runs, Windows reports firmware virtualization as off, so check both.
+if (-not (Get-CimInstance Win32_ComputerSystem).HypervisorPresent -and -not (Get-CimInstance Win32_Processor | Select-Object -First 1).VirtualizationFirmwareEnabled) {
+    throw 'CPU virtualization is off: enable SVM Mode (AMD) or Intel VT-x in the BIOS/UEFI, then run the same command again.'
+}
 
 powercfg /change standby-timeout-ac 0
 if ($LASTEXITCODE) { throw 'Failed to disable AC sleep.' }
