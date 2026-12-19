@@ -55,7 +55,8 @@ allowlist = [
 ]
 
 # Same MCP servers as Claude Code (home/common.nix) and agy (home/antigravity/mcp_config.json).
-# GITHUB_PAT comes from ~/.env via the login shell, so Vibe launched outside a shell lacks it.
+# Absolute commands and an explicit PATH, because the Vibe app starts without a login shell.
+# Vibe loads GITHUB_PAT from ~/.vibe/.env, synced from ~/.env on switch (home/miguel.nix).
 [[mcp_servers]]
 name = "github"
 transport = "streamable-http"
@@ -68,21 +69,22 @@ api_key_env = "GITHUB_PAT"
 [[mcp_servers]]
 name = "kubernetes"
 transport = "stdio"
-command = "pnpx"
+command = "/Users/miguel/.local/share/pnpm/bin/pnpx"
 args = ["kubernetes-mcp-server@latest", "--config", "/Users/miguel/.config/kubernetes-mcp-server/config.toml"]
+env = { PATH = "/etc/profiles/per-user/miguel/bin:/Users/miguel/.local/share/pnpm/bin:/usr/bin:/bin" }
 
 [[mcp_servers]]
 name = "argocd"
 transport = "stdio"
-command = "argocd-mcp"
-env = { ARGOCD_BASE_URL = "https://argocd.mlzw.dev" }
+command = "/etc/profiles/per-user/miguel/bin/argocd-mcp"
+env = { PATH = "/etc/profiles/per-user/miguel/bin:/Users/miguel/.local/share/pnpm/bin:/usr/bin:/bin", ARGOCD_BASE_URL = "https://argocd.mlzw.dev" }
 
 [[mcp_servers]]
 name = "grafana"
 transport = "stdio"
-command = "uvx"
+command = "/etc/profiles/per-user/miguel/bin/uvx"
 args = ["mcp-grafana", "-t", "stdio", "--disable-write"]
-env = { GRAFANA_URL = "https://grafana.mlzw.dev", GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "/Users/miguel/.config/mcp/grafana-agent-ops-token" }
+env = { PATH = "/etc/profiles/per-user/miguel/bin:/Users/miguel/.local/share/pnpm/bin:/usr/bin:/bin", GRAFANA_URL = "https://grafana.mlzw.dev", GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "/Users/miguel/.config/mcp/grafana-agent-ops-token" }
 
 # Matches Codex's model_reasoning_effort (home/codex/config.toml).
 [models.mistral-large-4-0-3]
