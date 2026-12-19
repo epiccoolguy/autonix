@@ -1,0 +1,43 @@
+name: Check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check flake
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      # Restore-only: PRs reuse the store the daily workflow saves on master.
+      - name: Restore Nix store
+        uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          save: false
+
+      - name: Run flake checks
+        run: nix flake check
+
+      - name: Build darwin configurations
+        run: |
+          for host in tests-Virtual-Machine Miguels-MacBook-Air MPCE-MBP-HKDC2N1VJ4; do
+            nix build ".#darwinConfigurations.${host}.system"
+          done
