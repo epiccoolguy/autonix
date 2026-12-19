@@ -83,7 +83,8 @@ Invoke-Nixos "[ -d /etc/nix-darwin/.git ] || nix --extra-experimental-features '
 wsl.exe -d $Distro -u root --exec /run/current-system/sw/bin/sh -c 'id miguel >/dev/null 2>&1'
 $FirstBuild = [bool]$LASTEXITCODE
 if ($FirstBuild) {
-    Invoke-Nixos "nixos-rebuild boot $Rebuild"
+    # miguel does not exist yet, so root builds, and Nix only opens a repo its caller owns.
+    Invoke-Nixos "chown -R root:root /etc/nix-darwin && nixos-rebuild boot $Rebuild"
     wsl.exe --terminate $Distro
     if ($LASTEXITCODE) { throw 'Failed to restart NixOS after the first build.' }
 }
