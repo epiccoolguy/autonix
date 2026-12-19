@@ -5,16 +5,16 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Commit flake.lock to a bot branch, create or update a pull request, and auto-merge it once checks pass."
+        description="Commit flake.lock to a bot branch, create or update a pull request, and merge it once its check passes."
     )
     parser.add_argument(
         "--branch",
@@ -41,11 +41,6 @@ def parse_args() -> argparse.Namespace:
         default="chore: daily nix flake update",
         help="Pull request title.",
     )
-    parser.add_argument(
-        "--warnings-file",
-        default=os.environ.get("NIX_WARNINGS_FILE", ""),
-        help="Optional path to a file containing nix warnings to include in the PR body.",
-    )
     return parser.parse_args()
 
 
@@ -61,34 +56,7 @@ def short(rev: str) -> str:
     return rev[:7] if rev else rev
 
 
-def parse_warning_lines(text: str) -> list[str]:
-    warning_re = re.compile(r"(^|\s)warning:\s", re.IGNORECASE)
-    seen: set[str] = set()
-    warnings: list[str] = []
-
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if not line:
-            continue
-        if not warning_re.search(line):
-            continue
-        if line in seen:
-            continue
-        seen.add(line)
-        warnings.append(line)
-
-    return warnings
-
-
-def load_warnings(warnings_file: Path | None) -> list[str]:
-    if not warnings_file:
-        return []
-    if not warnings_file.exists():
-        return []
-    return parse_warning_lines(warnings_file.read_text(encoding="utf-8"))
-
-
-def build_body(lockfile: Path, warnings: list[str], old_ref: str = "HEAD") -> str:
+def build_body(lockfile: Path, old_ref: str = "HEAD") -> str:
     result = subprocess.run(
         ["git", "show", f"{old_ref}:{lockfile}"],
         capture_output=True,
@@ -117,8 +85,6 @@ def build_body(lockfile: Path, warnings: list[str], old_ref: str = "HEAD") -> st
     if lines:
         sections.append("## Changes\n\n" + "\n".join(lines))
 
-    if warnings:
-        sections.append("## Warnings\n\n```text\n" + "\n".join(warnings) + "\n```")
 
     if sections:
         return prefix + "\n\n" + "\n\n".join(sections)
@@ -131,7 +97,6 @@ def main() -> int:
     branch: str = args.branch
     base_branch: str = args.base_branch
     lockfile = Path(args.lockfile)
-    warnings_file = Path(args.warnings_file) if args.warnings_file else None
 
     if branch == base_branch:
         print(
@@ -152,8 +117,7 @@ def main() -> int:
         return 1
 
     # Build body before switching branches so HEAD still points to base.
-    warnings = load_warnings(warnings_file)
-    body = build_body(lockfile, warnings)
+    body = build_body(lockfile)
 
     try:
         run(["git", "config", "user.name", "github-actions[bot]"])
@@ -189,9 +153,27 @@ def main() -> int:
             ])
 
         # GITHUB_TOKEN pushes don't trigger pull_request workflows, but a dispatch
-        # does: run the required check on the branch, then merge once it passes.
+        # does. Merge only after that check passes, so a failure turns this run red.
+        sha = run_output(["git", "rev-parse", "HEAD"])
         run(["gh", "workflow", "run", "check.yml", "--ref", branch])
-        run(["gh", "pr", "merge", branch, "--auto", "--rebase", "--delete-branch"])
+        run_id = ""
+        for _ in range(30):
+            time.sleep(10)
+            run_id = run_output([
+                "gh", "run", "list",
+                "--workflow", "check.yml",
+                "--event", "workflow_dispatch",
+                "--commit", sha,
+                "--json", "databaseId",
+                "--jq", ".[0].databaseId // empty",
+            ])
+            if run_id:
+                break
+        if not run_id:
+            print("error: dispatched check run not found", file=sys.stderr)
+            return 1
+        run(["gh", "run", "watch", run_id, "--exit-status"])
+        run(["gh", "pr", "merge", branch, "--rebase", "--delete-branch"])
     except subprocess.CalledProcessError as e:
         print(f"error: gh operation failed with exit code {e.returncode}", file=sys.stderr)
         return e.returncode
