@@ -45,6 +45,9 @@ powercfg /change standby-timeout-ac 0
 if ($LASTEXITCODE) { throw 'Failed to disable AC sleep.' }
 $WingetConfig = Join-Path $env:TEMP 'autonix-configuration.winget'
 Invoke-WebRequest "$Raw/windows/configuration.winget" -OutFile $WingetConfig
+# Off by default on some winget builds; enabling is a no-op once on.
+winget configure --enable
+if ($LASTEXITCODE) { throw 'Enabling WinGet configuration failed.' }
 winget configure --file $WingetConfig --accept-configuration-agreements --disable-interactivity
 if ($LASTEXITCODE) { throw 'WinGet configuration failed.' }
 
