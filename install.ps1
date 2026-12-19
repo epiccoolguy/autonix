@@ -22,9 +22,9 @@ if ($env:COMPUTERNAME -ine $HostName) {
 }
 
 $Feature = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
-$WslVersion = $true
-try { wsl.exe --version; if ($LASTEXITCODE) { $WslVersion = $false } } catch { $WslVersion = $false }
-if ($Feature.State -ne 'Enabled' -or -not $WslVersion) {
+# Not `wsl.exe --version`: without WSL that runs Windows' stub, which prompts to install it.
+$WslInstalled = [bool](Get-AppxPackage -AllUsers -Name MicrosoftCorporationII.WindowsSubsystemForLinux)
+if ($Feature.State -ne 'Enabled' -or -not $WslInstalled) {
     wsl.exe --install --no-distribution
     if ($LASTEXITCODE) { throw 'WSL installation failed.' }
     $RebootNeeded = $true
