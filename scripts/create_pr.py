@@ -173,6 +173,15 @@ def main() -> int:
             print("error: dispatched check run not found", file=sys.stderr)
             return 1
         run(["gh", "run", "watch", run_id, "--exit-status"])
+        # Branch rules ignore check runs from dispatched workflows; report the
+        # passed run as the commit status they do count.
+        repo_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
+        run([
+            "gh", "api", f"repos/{{owner}}/{{repo}}/statuses/{sha}",
+            "-f", "state=success",
+            "-f", "context=Check flake",
+            "-f", f"target_url={repo_url}/actions/runs/{run_id}",
+        ])
         run(["gh", "pr", "merge", branch, "--rebase", "--delete-branch"])
     except subprocess.CalledProcessError as e:
         print(f"error: gh operation failed with exit code {e.returncode}", file=sys.stderr)
