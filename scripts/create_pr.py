@@ -14,7 +14,7 @@ from typing import Any
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Commit flake.lock to a bot branch, create or update a pull request, and merge it."
+        description="Commit flake.lock to a bot branch, create or update a pull request, and auto-merge it once checks pass."
     )
     parser.add_argument(
         "--branch",
@@ -188,7 +188,10 @@ def main() -> int:
                 "--body", body,
             ])
 
-        run(["gh", "pr", "merge", branch, "--rebase", "--delete-branch"])
+        # GITHUB_TOKEN pushes don't trigger pull_request workflows, but a dispatch
+        # does: run the required check on the branch, then merge once it passes.
+        run(["gh", "workflow", "run", "check.yml", "--ref", branch])
+        run(["gh", "pr", "merge", branch, "--auto", "--rebase", "--delete-branch"])
     except subprocess.CalledProcessError as e:
         print(f"error: gh operation failed with exit code {e.returncode}", file=sys.stderr)
         return e.returncode
