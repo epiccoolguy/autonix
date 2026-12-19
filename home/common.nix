@@ -171,7 +171,7 @@ in
         if pkgs.stdenv.hostPlatform.isDarwin then
           ''exec sudo darwin-rebuild switch "$@"''
         else
-          ''exec sudo nixos-rebuild switch --flake /etc/nix-darwin "$@"''
+          ''exec nixos-rebuild switch --sudo --flake /etc/nix-darwin "$@"''
       ))
     ]
     # The podman machine stays off until needed; agents stop it when done. NixOS runs docker natively.
