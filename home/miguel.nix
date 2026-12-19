@@ -121,9 +121,11 @@
 
   programs.vscode.profiles.default.extensions = with pkgs.vscode-marketplace; [
     anthropic.claude-code
+    anthropic.url-content-opener
     google.google-antigravity
     mistralai.mistral-vibe-code
     openai.chatgpt
+    openai.codex-audio
   ];
 
   # No personal Copilot subscription: disable VS Code's built-in AI/Copilot UI.
