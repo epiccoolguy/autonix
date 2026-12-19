@@ -20,7 +20,7 @@ Automatically set up a system using Nix.
 
 ## Windows (NixOS-WSL)
 
-`Miguels-Desktop` is a Windows PC running [NixOS-WSL](https://github.com/nix-community/NixOS-WSL), for heavy mlzw work and long-running agent sessions; [ADR 0002](docs/adr/0002-windows-nixos-wsl.md) records why. In a normal (non-admin) PowerShell, run:
+`Miguels-Desktop` is a Windows PC running [NixOS-WSL](https://github.com/nix-community/NixOS-WSL), for heavy mlzw work and long-running agent sessions; [ADR 0002](docs/adr/0002-windows-nixos-wsl.md) records why. In a normal (non-admin) PowerShell of the Windows account that will own the distro, run it and approve the administrator prompt with that same account:
 
 ```powershell
 irm https://raw.githubusercontent.com/epiccoolguy/autonix/HEAD/install.ps1 | iex

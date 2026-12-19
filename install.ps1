@@ -15,9 +15,10 @@ $env:WSL_UTF8 = '1'
 $OpExe = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\op.exe'
 $IsAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $IsAdmin) {
+    # Optional: a failure must not block WSL and NixOS; the elevated run repeats the hint at the end.
     if (-not (Test-Path $OpExe)) {
-        winget install -e --id AgileBits.1Password.CLI --accept-source-agreements --accept-package-agreements --disable-interactivity
-        if ($LASTEXITCODE) { throw '1Password CLI installation failed.' }
+        try { winget install -e --id AgileBits.1Password.CLI --accept-source-agreements --accept-package-agreements --disable-interactivity } catch { Write-Host $_ }
+        if (-not (Test-Path $OpExe)) { Write-Host '1Password CLI not installed; continuing without it.' }
     }
     Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-NoExit','-Command',"irm $Raw/install.ps1 | iex"
     return
