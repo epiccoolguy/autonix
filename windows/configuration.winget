@@ -7,8 +7,3 @@ properties:
       settings:
         id: AgileBits.1Password
         source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: OnePasswordCLI
-      settings:
-        id: AgileBits.1Password.CLI
-        source: winget
