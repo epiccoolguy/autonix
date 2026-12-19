@@ -1,6 +1,8 @@
 # Bootstraps Miguels-Desktop: WSL with NixOS-WSL, configured by this flake. Safe to re-run.
 # irm https://raw.githubusercontent.com/epiccoolguy/autonix/HEAD/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 downloads many times slower while drawing a progress bar.
+$ProgressPreference = 'SilentlyContinue'
 $HostName = 'Miguels-Desktop'
 $Distro = 'NixOS'
 $NixosWslVersion = '2611.7.3'
@@ -47,7 +49,7 @@ $ExistingDistros = wsl.exe --list --quiet
 $DistroExists = (($ExistingDistros -replace "`0", '').Trim() -split "`r?`n") -contains $Distro
 if (-not (Test-Path $WslConfig) -or [IO.File]::ReadAllText($WslConfig) -cne $WslContent) {
     [IO.File]::WriteAllText($WslConfig, $WslContent, [Text.UTF8Encoding]::new($false))
-    if ($DistroExists) { Write-Host "Run 'wsl --shutdown' to apply the new .wslconfig." }
+    if ($DistroExists) { Write-Host "Run 'wsl --shutdown; Start-ScheduledTask autonix-wsl' to apply the new .wslconfig." }
 }
 
 if (-not $DistroExists) {
@@ -69,15 +71,24 @@ Invoke-Nixos "[ -d /etc/nix-darwin/.git ] || nix --extra-experimental-features '
 # NixOS-WSL changes the default user with `boot` and a restart, not `switch`.
 # Silenced inside Linux: Windows PowerShell 5.1 turns redirected native stderr into a terminating error.
 wsl.exe -d $Distro -u root --exec /run/current-system/sw/bin/sh -c 'id miguel >/dev/null 2>&1'
-if ($LASTEXITCODE) {
+$FirstBuild = [bool]$LASTEXITCODE
+if ($FirstBuild) {
     Invoke-Nixos "nixos-rebuild boot $Rebuild"
     wsl.exe --terminate $Distro
     if ($LASTEXITCODE) { throw 'Failed to restart NixOS after the first build.' }
 }
 Invoke-Nixos "chown -R miguel:users /etc/nix-darwin && nixos-rebuild switch $Rebuild"
+# WSL read the old default user from /etc/wsl.conf when this instance started; restart once more.
+if ($FirstBuild) {
+    wsl.exe --terminate $Distro
+    if ($LASTEXITCODE) { throw 'Failed to restart NixOS after the first switch.' }
+}
 
 # Mirrored networking puts WSL behind the Hyper-V firewall, which blocks inbound ssh from the LAN.
-Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -DefaultInboundAction Allow
+# Private ranges only: the hp LAN and VPN, never a public network.
+if (-not (Get-NetFirewallHyperVRule -Name 'autonix-lan' -ErrorAction SilentlyContinue)) {
+    New-NetFirewallHyperVRule -Name 'autonix-lan' -DisplayName 'autonix: private networks to WSL' -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -RemoteAddresses '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16' -Action Allow | Out-Null
+}
 # WSL stops once its last process exits; this keeps it (sshd, agent sessions) up from boot.
 $Action = New-ScheduledTaskAction -Execute 'wsl.exe' -Argument "-d $Distro --exec /run/current-system/sw/bin/sleep infinity"
 $Trigger = New-ScheduledTaskTrigger -AtStartup

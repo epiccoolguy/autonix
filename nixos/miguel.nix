@@ -24,5 +24,7 @@
     claude-code
     codex
     mistral-vibe
+    # 1Password's WSL integration is the Windows op.exe; scripts such as mlzw-admin call `op`.
+    (pkgs.writeShellScriptBin "op" ''exec op.exe "$@"'')
   ];
 }
