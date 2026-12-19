@@ -36,20 +36,19 @@ let
   # Official Argo CD MCP server (npm `argocd-mcp`), reachable on the LAN/VPN only. Reads
   # the token from ~/.env at startup, so no client config stores it and rotating is
   # re-running mlzw-infra's scripts/build-argocd-agent-token.sh plus a server restart.
-  argocdMcp = lib.getExe (
-    pkgs.writeShellApplication {
-      name = "argocd-mcp";
-      runtimeInputs = [
-        pkgs.gnugrep
-        pkgs.coreutils
-      ];
-      text = ''
-        ARGOCD_API_TOKEN="$(grep '^ARGOCD_API_TOKEN=' "$HOME/.env" | cut -d= -f2-)"
-        export ARGOCD_API_TOKEN
-        exec pnpx argocd-mcp@latest stdio
-      '';
-    }
-  );
+  # On PATH too, so Codex and Vibe configs call it by name.
+  argocdMcp = pkgs.writeShellApplication {
+    name = "argocd-mcp";
+    runtimeInputs = [
+      pkgs.gnugrep
+      pkgs.coreutils
+    ];
+    text = ''
+      ARGOCD_API_TOKEN="$(grep '^ARGOCD_API_TOKEN=' "$HOME/.env" | cut -d= -f2-)"
+      export ARGOCD_API_TOKEN
+      exec pnpx argocd-mcp@latest stdio
+    '';
+  };
 in
 {
   home.stateVersion = "25.05";
@@ -63,6 +62,7 @@ in
   # Includes the GNU/Linux userland so the CLI behaves as on Linux; README.md
   # lists the macOS-native tools kept instead and why.
   home.packages = with pkgs; [
+    argocdMcp
     ansible
     argo-workflows
     argocd
@@ -680,7 +680,7 @@ in
         );
       };
       argocd = {
-        command = argocdMcp;
+        command = lib.getExe argocdMcp;
         env.ARGOCD_BASE_URL = "https://argocd.mlzw.dev";
       };
       kubernetes = {
@@ -769,7 +769,7 @@ in
         d['mcpServers']['github']['headers'] = {'Authorization': f'Bearer {pat}'}
 
     if 'argocd' in d.get('mcpServers', {}):
-        d['mcpServers']['argocd'].update(command='${argocdMcp}', args=[])
+        d['mcpServers']['argocd'].update(command='${lib.getExe argocdMcp}', args=[])
 
     with open('$gemini_config_dir/mcp_config.json', 'w') as f:
         json.dump(d, f, indent=2)
