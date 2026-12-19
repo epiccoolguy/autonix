@@ -81,6 +81,7 @@ in
     diffutils
     dnsutils
     ed
+    ffmpeg
     file
     findutils
     flock
