@@ -47,7 +47,7 @@ $WingetConfig = Join-Path $env:TEMP 'autonix-configuration.winget'
 Invoke-WebRequest "$Raw/windows/configuration.winget" -OutFile $WingetConfig
 # Off by default on newer winget builds and unknown to older ones, so its exit code doesn't matter.
 # Enabling can update winget itself, after which applying only works in a new run.
-winget configure --enable
+try { winget configure --enable } catch { Write-Host "winget configure --enable: $_" }
 winget configure --file $WingetConfig --accept-configuration-agreements --disable-interactivity
 if ($LASTEXITCODE) { throw 'WinGet configuration failed; run the same command again.' }
 
