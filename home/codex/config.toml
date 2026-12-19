@@ -22,3 +22,22 @@ screen_reader_detection_done = true
 
 [tui.model_availability_nux]
 "gpt-6.1-sol" = 1
+
+# Same MCP servers as Claude Code (home/common.nix) and agy (home/antigravity/mcp_config.json).
+# GITHUB_PAT comes from ~/.env via the login shell, so Codex launched outside a shell lacks it.
+[mcp_servers.github]
+url = "https://api.githubcopilot.com/mcp"
+bearer_token_env_var = "GITHUB_PAT"
+
+[mcp_servers.kubernetes]
+command = "pnpx"
+args = ["kubernetes-mcp-server@latest", "--config", "/Users/miguel/.config/kubernetes-mcp-server/config.toml"]
+
+[mcp_servers.argocd]
+command = "argocd-mcp"
+env = { ARGOCD_BASE_URL = "https://argocd.mlzw.dev" }
+
+[mcp_servers.grafana]
+command = "uvx"
+args = ["mcp-grafana", "-t", "stdio", "--disable-write"]
+env = { GRAFANA_URL = "https://grafana.mlzw.dev", GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "/Users/miguel/.config/mcp/grafana-agent-ops-token" }
