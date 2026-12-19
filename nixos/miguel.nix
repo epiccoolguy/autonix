@@ -28,7 +28,7 @@
     # Not in the bootstrap: it is a per-user package, which the elevated winget may not install (0x8A15007D).
     (pkgs.writeShellScriptBin "op" ''
       command -v op.exe >/dev/null || {
-        echo "op: install the 1Password CLI from a non-admin PowerShell: winget install -e --id AgileBits.1Password.CLI" >&2
+        echo "op: op.exe missing; run the bootstrap from a non-admin PowerShell, or: winget install -e --id AgileBits.1Password.CLI" >&2
         exit 127
       }
       exec op.exe "$@"

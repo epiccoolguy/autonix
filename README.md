@@ -20,15 +20,15 @@ Automatically set up a system using Nix.
 
 ## Windows (NixOS-WSL)
 
-`Miguels-Desktop` is a Windows PC running [NixOS-WSL](https://github.com/nix-community/NixOS-WSL), for heavy mlzw work and long-running agent sessions; [ADR 0002](docs/adr/0002-windows-nixos-wsl.md) records why. In an administrator PowerShell, run:
+`Miguels-Desktop` is a Windows PC running [NixOS-WSL](https://github.com/nix-community/NixOS-WSL), for heavy mlzw work and long-running agent sessions; [ADR 0002](docs/adr/0002-windows-nixos-wsl.md) records why. In a normal (non-admin) PowerShell, run:
 
 ```powershell
 irm https://raw.githubusercontent.com/epiccoolguy/autonix/HEAD/install.ps1 | iex
 ```
 
-The script is idempotent: it renames the PC, installs WSL (reboot, then run it again), installs the Windows apps in `windows/configuration.winget`, writes `~/.wslconfig`, imports NixOS, builds this flake's `Miguels-Desktop` host, opens the Hyper-V firewall to private networks (LAN and VPN) and registers a task that keeps WSL running from boot. Windows needs no Git: the repo is cloned inside NixOS at `/etc/nix-darwin`.
+The script is idempotent: it installs the per-user 1Password CLI (for `op` in WSL), relaunches itself as administrator, renames the PC, installs WSL (reboot, then run it again), installs the Windows apps in `windows/configuration.winget`, writes `~/.wslconfig`, imports NixOS, builds this flake's `Miguels-Desktop` host, opens the Hyper-V firewall to private networks (LAN and VPN) and registers a task that keeps WSL running from boot. Windows needs no Git: the repo is cloned inside NixOS at `/etc/nix-darwin`.
 
-Then sign in once on the desktop with separate per-machine logins (`gh auth login`, `claude`, `codex`, `agy`, `vibe`), install the 1Password CLI for `op` and `mlzw-admin` in WSL from a non-admin PowerShell (`winget install -e --id AgileBits.1Password.CLI`; it is a per-user package, which the elevated bootstrap may not install), and reach it from the Mac with `ssh miguel@Miguels-Desktop.local` or Remote Control. Claude in Chrome does not work inside WSL; run browser checks from the Mac against the desktop's dev servers.
+Then sign in once on the desktop with separate per-machine logins (`gh auth login`, `claude`, `codex`, `agy`, `vibe`), and reach it from the Mac with `ssh miguel@Miguels-Desktop.local` or Remote Control. Claude in Chrome does not work inside WSL; run browser checks from the Mac against the desktop's dev servers.
 
 Update using the following command:
 

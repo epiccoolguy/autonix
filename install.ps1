@@ -10,7 +10,15 @@ $NixosWslSha256 = 'f82eb19021d8c5811a485691a41285565f3e901a7446ba4696d79492e86e7
 $Raw = 'https://raw.githubusercontent.com/epiccoolguy/autonix/HEAD'
 $env:WSL_UTF8 = '1'
 
-if (-not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+# The 1Password CLI (op.exe, for `op` in WSL) is a per-user package that an elevated winget
+# may not install (APPINSTALLER_CLI_ERROR_ADMIN_CONTEXT_ACTION_PROHIBITED), so it goes first.
+$OpExe = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\op.exe'
+$IsAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $IsAdmin) {
+    if (-not (Test-Path $OpExe)) {
+        winget install -e --id AgileBits.1Password.CLI --accept-source-agreements --accept-package-agreements --disable-interactivity
+        if ($LASTEXITCODE) { throw '1Password CLI installation failed.' }
+    }
     Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-NoExit','-Command',"irm $Raw/install.ps1 | iex"
     return
 }
@@ -106,4 +114,5 @@ $Principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" 
 $Settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName 'autonix-wsl' -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Force | Out-Null
 if ((Get-ScheduledTask -TaskName 'autonix-wsl').State -ne 'Running') { Start-ScheduledTask -TaskName 'autonix-wsl' }
+if (-not (Test-Path $OpExe)) { Write-Host 'Run the same command from a non-admin PowerShell to also install the 1Password CLI.' }
 Write-Host "Next: open 'wsl -d NixOS', then sign in: gh auth login, claude, codex, agy, vibe."
