@@ -286,10 +286,12 @@ in
 
             zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 
-            if sock=$(podman machine inspect --format '{{ .ConnectionInfo.PodmanSocket.Path }}' 2>/dev/null); then
-              export DOCKER_HOST="unix://$sock"
-            fi
-            unset sock
+            ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+              if sock=$(podman machine inspect --format '{{ .ConnectionInfo.PodmanSocket.Path }}' 2>/dev/null); then
+                export DOCKER_HOST="unix://$sock"
+              fi
+              unset sock
+            ''}
             export KUBECONFIG="''${HOME}/.kube/config:''${HOME}/.kube/agent.mlzw.config"
           '';
           zshFunctions = lib.mkOrder 1000 ''

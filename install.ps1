@@ -42,8 +42,8 @@ if ($LASTEXITCODE) { throw 'WinGet configuration failed.' }
 $WslConfig = Join-Path $env:USERPROFILE '.wslconfig'
 $MemoryGb = [math]::Floor(((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory * 0.75) / 1GB)
 $WslContent = "[wsl2]`nmemory=$($MemoryGb)GB`nnetworkingMode=mirrored`n[experimental]`nsparseVhd=true`n"
+# Exits non-zero when no distro is installed yet, the fresh-install case.
 $ExistingDistros = wsl.exe --list --quiet
-if ($LASTEXITCODE) { throw 'Failed to list WSL distributions.' }
 $DistroExists = (($ExistingDistros -replace "`0", '').Trim() -split "`r?`n") -contains $Distro
 if (-not (Test-Path $WslConfig) -or [IO.File]::ReadAllText($WslConfig) -cne $WslContent) {
     [IO.File]::WriteAllText($WslConfig, $WslContent, [Text.UTF8Encoding]::new($false))
