@@ -19,11 +19,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
+      # Measured faster than upstream Nix here (parallel eval); caching the
+      # store measured no faster than refetching from cache.nixos.org.
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
+        uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
 
       - name: Check flake and build all hosts
         shell: bash
