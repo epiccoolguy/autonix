@@ -56,7 +56,7 @@ $MemoryGb = [math]::Floor(((Get-CimInstance Win32_ComputerSystem).TotalPhysicalM
 $WslContent = "[wsl2]`nmemory=$($MemoryGb)GB`nnetworkingMode=mirrored`n[experimental]`nsparseVhd=true`n"
 # Exits non-zero when no distro is installed yet, the fresh-install case.
 $ExistingDistros = wsl.exe --list --quiet
-$DistroExists = (($ExistingDistros -replace "`0", '').Trim() -split "`r?`n") -contains $Distro
+$DistroExists = @($ExistingDistros | ForEach-Object { ($_ -replace "`0", '').Trim() }) -contains $Distro
 if (-not (Test-Path $WslConfig) -or [IO.File]::ReadAllText($WslConfig) -cne $WslContent) {
     [IO.File]::WriteAllText($WslConfig, $WslContent, [Text.UTF8Encoding]::new($false))
     if ($DistroExists) { Write-Host "Run 'wsl --shutdown; Start-ScheduledTask autonix-wsl' to apply the new .wslconfig." }
