@@ -45,11 +45,11 @@ powercfg /change standby-timeout-ac 0
 if ($LASTEXITCODE) { throw 'Failed to disable AC sleep.' }
 $WingetConfig = Join-Path $env:TEMP 'autonix-configuration.winget'
 Invoke-WebRequest "$Raw/windows/configuration.winget" -OutFile $WingetConfig
-# Off by default on some winget builds; enabling is a no-op once on.
+# Off by default on newer winget builds and unknown to older ones, so its exit code doesn't matter.
+# Enabling can update winget itself, after which applying only works in a new run.
 winget configure --enable
-if ($LASTEXITCODE) { throw 'Enabling WinGet configuration failed.' }
 winget configure --file $WingetConfig --accept-configuration-agreements --disable-interactivity
-if ($LASTEXITCODE) { throw 'WinGet configuration failed.' }
+if ($LASTEXITCODE) { throw 'WinGet configuration failed; run the same command again.' }
 
 $WslConfig = Join-Path $env:USERPROFILE '.wslconfig'
 $MemoryGb = [math]::Floor(((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory * 0.75) / 1GB)
