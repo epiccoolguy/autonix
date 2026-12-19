@@ -121,6 +121,8 @@
 
   programs.vscode.profiles.default.extensions = with pkgs.vscode-marketplace; [
     anthropic.claude-code
+    google.google-antigravity
+    mistralai.mistral-vibe-code
     openai.chatgpt
   ];
 

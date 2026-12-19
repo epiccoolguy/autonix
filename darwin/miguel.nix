@@ -18,14 +18,18 @@
   homebrew.casks = [
     "1password"
     "1password-cli"
+    "antigravity"
     "antigravity-cli"
     "balenaetcher"
+    # ChatGPT desktop app; it absorbed the Codex app (cask codex-app is deprecated).
+    "chatgpt"
     "claude"
     "claude-code@latest"
     "codex"
     "ghostty"
     "google-chrome"
     "iina"
+    "mistral-vibe-app"
     "transmission"
   ];
 }
