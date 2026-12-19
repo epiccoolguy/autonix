@@ -56,7 +56,8 @@ allowlist = [
 
 # Same MCP servers as Claude Code (home/common.nix) and agy (home/antigravity/mcp_config.json).
 # Absolute commands and an explicit PATH, because the Vibe app starts without a login shell.
-# Vibe loads GITHUB_PAT from ~/.vibe/.env, synced from ~/.env on switch (home/miguel.nix).
+# Vibe has no headers helper and tokens stay in ~/.env only, so github authenticates only
+# when Vibe starts from a shell, which exports GITHUB_PAT from ~/.env.
 [[mcp_servers]]
 name = "github"
 transport = "streamable-http"
@@ -69,7 +70,7 @@ api_key_env = "GITHUB_PAT"
 [[mcp_servers]]
 name = "kubernetes"
 transport = "stdio"
-command = "/Users/miguel/.local/share/pnpm/bin/pnpx"
+command = "/etc/profiles/per-user/miguel/bin/pnpx"
 args = ["kubernetes-mcp-server@latest", "--config", "/Users/miguel/.config/kubernetes-mcp-server/config.toml"]
 env = { PATH = "/etc/profiles/per-user/miguel/bin:/Users/miguel/.local/share/pnpm/bin:/usr/bin:/bin" }
 

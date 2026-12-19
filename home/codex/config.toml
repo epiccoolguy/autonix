@@ -31,7 +31,7 @@ url = "https://api.githubcopilot.com/mcp"
 http_headers_helper = "/etc/profiles/per-user/miguel/bin/github-mcp-headers"
 
 [mcp_servers.kubernetes]
-command = "/Users/miguel/.local/share/pnpm/bin/pnpx"
+command = "/etc/profiles/per-user/miguel/bin/pnpx"
 args = ["kubernetes-mcp-server@latest", "--config", "/Users/miguel/.config/kubernetes-mcp-server/config.toml"]
 env = { PATH = "/etc/profiles/per-user/miguel/bin:/Users/miguel/.local/share/pnpm/bin:/usr/bin:/bin" }
 

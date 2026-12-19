@@ -150,22 +150,6 @@
 
   programs.git.settings.user.email = "miguel@loafoe.dev";
 
-  # Vibe has no headers helper, but it loads ~/.vibe/.env itself, also when its desktop app
-  # starts it. Copy only the GITHUB_PAT line there for its GitHub MCP server; the Mistral
-  # key in that file stays untouched. Rotating the PAT in ~/.env takes a switch.
-  home.activation.vibeGithubPat = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    pat="$(grep '^GITHUB_PAT=' "$HOME/.env" 2>/dev/null | cut -d= -f2- || true)"
-    if [ -n "$pat" ]; then
-      f="$HOME/.vibe/.env"
-      mkdir -p "$HOME/.vibe"
-      (
-        umask 077
-        { grep -v '^GITHUB_PAT=' "$f" 2>/dev/null || true; printf 'GITHUB_PAT=%s\n' "$pat"; } >"$f.tmp"
-      )
-      mv "$f.tmp" "$f"
-    fi
-  '';
-
   # Mistral Vibe (brew formula in darwin/miguel.nix), same pattern as Codex: global
   # instructions plus config from this repo. Skills are already shared via
   # ~/.agents/skills, which Vibe also reads. Per-file links keep runtime state (logs,
