@@ -25,6 +25,13 @@
     codex
     mistral-vibe
     # 1Password's WSL integration is the Windows op.exe; scripts such as mlzw-admin call `op`.
-    (pkgs.writeShellScriptBin "op" ''exec op.exe "$@"'')
+    # The bootstrap leaves it out: its winget install failed (0x8A15007D) and blocked everything else.
+    (pkgs.writeShellScriptBin "op" ''
+      command -v op.exe >/dev/null || {
+        echo "op: install the 1Password CLI on Windows: winget install -e --id AgileBits.1Password.CLI" >&2
+        exit 127
+      }
+      exec op.exe "$@"
+    '')
   ];
 }

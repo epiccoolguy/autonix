@@ -28,7 +28,7 @@ irm https://raw.githubusercontent.com/epiccoolguy/autonix/HEAD/install.ps1 | iex
 
 The script is idempotent: it renames the PC, installs WSL (reboot, then run it again), installs the Windows apps in `windows/configuration.winget`, writes `~/.wslconfig`, imports NixOS, builds this flake's `Miguels-Desktop` host, opens the Hyper-V firewall to private networks (LAN and VPN) and registers a task that keeps WSL running from boot. Windows needs no Git: the repo is cloned inside NixOS at `/etc/nix-darwin`.
 
-Then sign in once on the desktop with separate per-machine logins (`gh auth login`, `claude`, `codex`, `agy`, `vibe`), and reach it from the Mac with `ssh miguel@Miguels-Desktop.local` or Remote Control. Claude in Chrome does not work inside WSL; run browser checks from the Mac against the desktop's dev servers.
+Then sign in once on the desktop with separate per-machine logins (`gh auth login`, `claude`, `codex`, `agy`, `vibe`), install the 1Password CLI on Windows for `op` and `mlzw-admin` in WSL (`winget install -e --id AgileBits.1Password.CLI`; left out of the bootstrap because its winget install can fail), and reach it from the Mac with `ssh miguel@Miguels-Desktop.local` or Remote Control. Claude in Chrome does not work inside WSL; run browser checks from the Mac against the desktop's dev servers.
 
 Update using the following command:
 
