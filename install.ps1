@@ -24,10 +24,8 @@ if ($env:COMPUTERNAME -ine $HostName) {
 $Feature = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
 # Not `wsl.exe --version`: without WSL that runs Windows' stub, which prompts to install it.
 # MSI installs put the real wsl.exe under Program Files; older Store installs live in WindowsApps.
-# Only an installed registration counts: a staged package isn't WSL yet.
-$WslInstalled = (Test-Path "$env:ProgramFiles\WSL\wsl.exe") -or [bool](
-    Get-AppxPackage -AllUsers -Name MicrosoftCorporationII.WindowsSubsystemForLinux -ErrorAction SilentlyContinue |
-        Where-Object { $_.PackageUserInformation.InstallState -contains 'Installed' })
+# Only this user's registration counts: staged packages and other accounts' installs aren't listed.
+$WslInstalled = (Test-Path "$env:ProgramFiles\WSL\wsl.exe") -or [bool](Get-AppxPackage -Name MicrosoftCorporationII.WindowsSubsystemForLinux -ErrorAction SilentlyContinue)
 if ($Feature.State -ne 'Enabled' -or -not $WslInstalled) {
     wsl.exe --install --no-distribution
     if ($LASTEXITCODE) { throw 'WSL installation failed.' }
