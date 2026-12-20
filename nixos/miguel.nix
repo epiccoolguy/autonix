@@ -13,8 +13,6 @@
     home = "/Users/miguel";
     shell = pkgs.zsh;
     extraGroups = [ "docker" ];
-    # Starts the user manager at boot, for the Remote Control service in home/miguel.nix.
-    linger = true;
     openssh.authorizedKeys.keys = [
       "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBPO6bsiDodXwvS5joLFdMYcvL0vO2TW8p/zkmUjrV5hVlU3XhvWJfSlSwLWJLdwxsGDeG+fbEniY60xDpqoJKMoAAAAEc3NoOg== miguel@Miguels-MacBook-Air"
     ];

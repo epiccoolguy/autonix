@@ -175,7 +175,12 @@ in
         if pkgs.stdenv.hostPlatform.isDarwin then
           ''exec sudo darwin-rebuild switch "$@"''
         else
-          ''exec nixos-rebuild switch --sudo "$@"''
+          ''
+            # Without --flake, nixos-rebuild builds /etc/nixos; before install.ps1 moves the checkout
+            # there, that is the image's configuration.nix.
+            [ -e /etc/nixos/flake.nix ] || { echo "switch: /etc/nixos holds no flake; rerun install.ps1 to move the checkout there" >&2; exit 1; }
+            exec nixos-rebuild switch --sudo "$@"
+          ''
       ))
     ]
     # The podman machine stays off until needed; agents stop it when done. NixOS runs docker natively.
