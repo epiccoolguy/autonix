@@ -212,9 +212,10 @@
     url = "https://mcp.eu.ovhcloud.com/mcp/v1_domain";
   };
 
-  # Local two-way voice via VoiceMode; speech runs on the mlx-audio service VoiceMode
-  # installs (docs/adr/0003-local-voice-for-claude-code.md). `voicemode`, not the
-  # launcher: the launcher bridges to a remote server when VOICEMODE_MCP_URL is set.
+  # Local two-way voice via VoiceMode: STT on whisper.cpp below, TTS (Kokoro) on the
+  # mlx-audio service VoiceMode installs (docs/adr/0003-local-voice-for-claude-code.md).
+  # `voicemode`, not the launcher: the launcher bridges to a remote server when
+  # VOICEMODE_MCP_URL is set.
   programs.claude-code.mcpServers.voicemode = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     type = "stdio";
     command = "${pkgs.uv}/bin/uvx";
@@ -225,11 +226,36 @@
     ];
     env = {
       VOICEMODE_TTS_BASE_URLS = "http://127.0.0.1:8890/v1";
-      VOICEMODE_STT_BASE_URLS = "http://127.0.0.1:8890/v1";
-      VOICEMODE_STT_MODEL = "mlx-community/parakeet-tdt-0.6b-v3";
-      VOICEMODE_STT_TIMEOUT_LOCAL = "180";
-      VOICEMODE_STT_RETRY_ATTEMPTS = "0";
+      VOICEMODE_STT_BASE_URLS = "http://127.0.0.1:2022/v1";
       VOICEMODE_CONTROL_CHANNEL_ENABLED = "true";
+    };
+  };
+
+  launchd.agents.whisper-server = {
+    enable = pkgs.stdenv.hostPlatform.isDarwin;
+    config = {
+      ProgramArguments = [
+        "${pkgs.whisper-cpp}/bin/whisper-server"
+        "--host"
+        "127.0.0.1"
+        "--port"
+        "2022"
+        "--model"
+        "${pkgs.fetchurl {
+          url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.en.bin";
+          hash = "sha256-oDd5yG3zMjB19eeWyyzlAp8A7Ihp7uP9+4l6/jbG0AI=";
+        }}"
+        "--inference-path"
+        "/v1/audio/transcriptions"
+        "--convert"
+      ];
+      # --convert writes a temporary wav to the working directory; launchd defaults to /.
+      WorkingDirectory = "/tmp";
+      EnvironmentVariables.PATH = "${pkgs.ffmpeg}/bin:/usr/bin:/bin";
+      KeepAlive = true;
+      RunAtLoad = true;
+      StandardOutPath = "${config.home.homeDirectory}/Library/Logs/whisper-server.log";
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/whisper-server.log";
     };
   };
 
