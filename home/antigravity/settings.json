@@ -115,7 +115,6 @@
   "trustedWorkspaces": [
     "/etc/nix-darwin",
     "/private/etc/nix-darwin",
-    "/etc/nixos",
     "/Users/miguel/github.com/epiccoolguy/automatic-computing-machine"
   ]
 }
