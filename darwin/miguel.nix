@@ -20,12 +20,12 @@
     "1password-cli"
     "antigravity"
     "antigravity-cli"
-    "balenaetcher"
     # ChatGPT desktop app; it absorbed the Codex app (cask codex-app is deprecated).
     "chatgpt"
     "claude"
     "claude-code@latest"
     "codex"
+    "etcher"
     "ghostty"
     "google-chrome"
     "iina"
