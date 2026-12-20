@@ -77,9 +77,19 @@ function Invoke-Nixos([string]$Script, [string]$User = 'root') {
 
 # The image predates our nix.settings, so the first build passes the flakes and cache settings itself.
 $Rebuild = "--flake /etc/nix-darwin#$HostName --option extra-experimental-features 'nix-command flakes' --option extra-substituters https://cache.numtide.com --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-# Reruns pick up fixes pushed since the first clone; safe.directory because miguel owns it after the first run.
-$Git = "nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git -c git -c safe.directory=/etc/nix-darwin"
-Invoke-Nixos "if [ -d /etc/nix-darwin/.git ]; then $Git -C /etc/nix-darwin pull --ff-only; else $Git clone https://github.com/epiccoolguy/autonix /etc/nix-darwin; fi"
+# Reruns pick up fixes pushed since the first clone. Git runs as the checkout's owner, so its hooks
+# and config never run as root, and only a master checkout is moved; anything else is left as is.
+Invoke-Nixos @'
+owner=$(stat -c %U /etc/nix-darwin 2>/dev/null || echo root)
+git() { runuser -u "$owner" -- env HOME="$(getent passwd "$owner" | cut -d: -f6)" nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git -c git "$@"; }
+if [ ! -d /etc/nix-darwin/.git ]; then
+  git clone https://github.com/epiccoolguy/autonix /etc/nix-darwin
+elif [ "$(git -C /etc/nix-darwin branch --show-current)" = master ]; then
+  git -C /etc/nix-darwin pull --ff-only origin master || echo 'Keeping /etc/nix-darwin as is: it does not fast-forward to origin/master.'
+else
+  echo 'Keeping /etc/nix-darwin as is: it is not on master.'
+fi
+'@
 # NixOS-WSL changes the default user with `boot` and a restart, not `switch`.
 # Silenced inside Linux: Windows PowerShell 5.1 turns redirected native stderr into a terminating error.
 wsl.exe -d $Distro -u root --exec /run/current-system/sw/bin/sh -c 'id miguel >/dev/null 2>&1'
