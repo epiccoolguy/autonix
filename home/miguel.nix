@@ -197,7 +197,7 @@
   # Weekly renewal of the 30-day mlzw agent credentials the MCP servers use (kubeconfig,
   # Argo CD and Grafana tokens), via mlzw-infra's script. Needs the LAN or VPN; a missed
   # run (asleep) runs on wake. Failures raise a notification so nothing expires unnoticed.
-  # Scheduled jobs run on the Mac only, so the desktop never runs them twice.
+  # Each machine holds its own credentials, so the desktop renews its own (systemd timer below).
   launchd.agents.renew-agent-tokens = {
     enable = pkgs.stdenv.hostPlatform.isDarwin;
     config = {
@@ -225,6 +225,25 @@
       StandardOutPath = "${config.home.homeDirectory}/Library/Logs/renew-agent-tokens.log";
       StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/renew-agent-tokens.log";
     };
+  };
+
+  # The desktop's renewal of its own credentials. A failure leaves the unit failed
+  # (`systemctl --user --failed`; the log is in `journalctl --user -u renew-agent-tokens`).
+  systemd.user.services.renew-agent-tokens = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    Unit.Description = "Renew the mlzw agent credentials";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${config.home.homeDirectory}/github.com/epiccoolguy/mlzw-infra/scripts/renew-agent-tokens.sh";
+      Environment = "PATH=/etc/profiles/per-user/miguel/bin:/run/current-system/sw/bin";
+    };
+  };
+  systemd.user.timers.renew-agent-tokens = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    Unit.Description = "Weekly renewal of the mlzw agent credentials";
+    Timer = {
+      OnCalendar = "Mon 09:00";
+      Persistent = true;
+    };
+    Install.WantedBy = [ "timers.target" ];
   };
 
   # Daily Renovate triage (mlzw-infra decisions/0021): headless Claude runs the repo's
