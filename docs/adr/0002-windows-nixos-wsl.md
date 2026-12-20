@@ -20,7 +20,7 @@ Findings (2026-12):
 
 - Host `Miguels-Desktop` (Windows computer name, NixOS hostname and `nixosConfigurations` attribute) runs NixOS-WSL with profile `miguel` (`nixos/miguel.nix` importing `nixos/common.nix`) and shares `home/` with the Macs; macOS-only settings are guarded with `pkgs.stdenv.hostPlatform.isDarwin`.
 - The user's home is `/Users/miguel`, as on macOS, because the shared agent configs hard-code it.
-- The repo is cloned to `/etc/nix-darwin`, so the out-of-store symlinks need no change; `switch` runs `nixos-rebuild`.
+- The repo is cloned to `/etc/nixos`, `nixos-rebuild`'s default flake location, as `/etc/nix-darwin` is `darwin-rebuild`'s; `switch` runs `nixos-rebuild` without `--flake`. Home Manager picks the out-of-store symlinks' repo path by platform.
 - Agent CLIs come from the `llm-agents` input, pinned in `flake.lock` and bumped by the daily update; its cache is configured system-wide.
 - Docker runs rootful and natively (kind supports it best); the Mac keeps podman.
 - Access: Remote Control for Claude sessions, served by a lingering systemd user service so the Claude app can start sessions without a terminal on the desktop; `sshd` (keys only, the Mac's Secure Enclave key) over the hp LAN or VPN for everything else. No Tailscale and no RDP.

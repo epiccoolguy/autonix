@@ -64,7 +64,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/etc/nix-darwin/home/claude/codex-broker-gc.sh"
+            "command": "~/.claude/codex-broker-gc.sh"
           }
         ]
       }
@@ -74,7 +74,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/etc/nix-darwin/home/claude/codex-broker-gc.sh"
+            "command": "~/.claude/codex-broker-gc.sh"
           }
         ]
       }
@@ -85,7 +85,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/etc/nix-darwin/home/claude/codex-broker-gc.sh"
+            "command": "~/.claude/codex-broker-gc.sh"
           }
         ]
       }
