@@ -83,7 +83,6 @@
       "command(rg)",
       "command(sed *)",
       "command(sed)",
-      "command(sh -c 'cp /Users/miguel/.gemini/antigravity-cli/settings.json /etc/nix-darwin/home/antigravity/settings.json 2>/dev/null || true')",
       "command(sleep *)",
       "command(sleep)",
       "command(sort *)",
@@ -115,6 +114,7 @@
   "trustedWorkspaces": [
     "/etc/nix-darwin",
     "/private/etc/nix-darwin",
-    "/Users/miguel/github.com/epiccoolguy/automatic-computing-machine"
+    "/Users/miguel/github.com/epiccoolguy/automatic-computing-machine",
+    "/Users/miguel"
   ]
 }
