@@ -22,7 +22,7 @@ Delegate on your own when a slice of the plan is self-contained, expected to cha
 - Run it through the `codex:codex-rescue`, `mistral:mistral-rescue` or `gemini:gemini-rescue` subagent, sequentially in your current worktree, and don't edit while it runs. Commit your own changes first (a WIP commit is fine) so `git status` afterwards shows only the delegate's. Run a slice in parallel (its own `isolation: "worktree"`, based on `origin/<default branch>`) only when it doesn't depend on your unpushed work; you own the merge order.
 - Start each new slice with `--fresh`; follow-ups on the same slice use `--resume`. Without either, the subagent may continue the previous thread. A Vibe or agy run that stops at its time limit says so; continue it with `--resume`.
 - Mistral write runs have no sandbox and auto-approve every tool call, so "do not commit" is only a request. Keep its slices off anything that deploys, reaches the network, or reads secrets.
-- Gemini write runs may only run read commands and local build and test tools (network, cluster and git-write commands are denied), but its file tools can still write outside the repository. Keep its slices off secrets too.
+- Gemini write runs get a command allow list of read commands and local build and test tools, so it cannot call network, cluster or git-write commands itself. That is a policy, not isolation: the build tools run repository code with your access, and its file tools can write outside the repository. Give it the same slices as Mistral.
 - Write the brief like this; for Mistral and Gemini, drop `--model gpt-6-luna` from the first line:
 
 <example>
