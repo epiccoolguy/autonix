@@ -124,7 +124,7 @@
     if pkgs.stdenv.hostPlatform.isDarwin then
       "\"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\""
     else
-      "\${XDG_RUNTIME_DIR}/1password-agent.sock";
+      "/run/user/%i/1password-agent.sock";
 
   systemd.user.services.onepassword-ssh-agent = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     Unit.Description = "Windows 1Password SSH agent, bridged into WSL";
