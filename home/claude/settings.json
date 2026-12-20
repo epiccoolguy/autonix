@@ -146,7 +146,7 @@
     "environment": [
       "$defaults",
       "Organization: personal setup of Miguel Lo-A-Foe (software engineer); primary use: software development and GitOps-based Kubernetes operations",
-      "Source control: github.com/epiccoolguy and all repos under it",
+      "Source control: github.com/epiccoolguy and github.com/mlzw-dev and all repos under them",
       "Trusted internal domains: *.mlzw.dev",
       "Key internal services: Argo CD at argocd.mlzw.dev, Grafana at grafana.mlzw.dev, the mlzw Kubernetes cluster accessed via the revocable agent kubeconfig ~/.kube/agent.mlzw.config",
       "Sensitive remote targets: prd-suffixed namespaces, apps, and contexts on the mlzw cluster"
