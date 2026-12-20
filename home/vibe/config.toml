@@ -88,5 +88,6 @@ args = ["mcp-grafana", "-t", "stdio", "--disable-write"]
 env = { PATH = "/etc/profiles/per-user/miguel/bin:/Users/miguel/.local/share/pnpm/bin:/usr/bin:/bin", GRAFANA_URL = "https://grafana.mlzw.dev", GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "/Users/miguel/.config/mcp/grafana-agent-ops-token" }
 
 # Matches Codex's model_reasoning_effort (home/codex/config.toml).
-[models.mistral-large-4-0-3]
+[[models]]
 thinking = "medium"
+alias = "mistral-large-4-0"
