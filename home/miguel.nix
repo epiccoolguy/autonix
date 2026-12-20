@@ -272,16 +272,24 @@
     Install.WantedBy = [ "timers.target" ];
   };
 
+  # Workaround: Claude Code's /chrome setup refuses to run in WSL ("not supported in WSL"), so
+  # Claude in Chrome can't be enabled by default there. The --chrome flag still works: it reaches
+  # the Windows Chrome through the account's browser connection (ADR 0002). Interactive shells
+  # only, and only for a session launch (no arguments, or options first): before a subcommand
+  # such as `logs` or `attach`, --chrome breaks its dispatch.
+  # Also the desktop's failed-renewal notice (renew-agent-tokens above).
   programs.zsh.initContent = lib.mkIf pkgs.stdenv.hostPlatform.isLinux ''
     if [[ -o interactive ]] && systemctl --user --quiet is-failed renew-agent-tokens.service; then
       print -u2 "mlzw agent token renewal failed: journalctl --user -u renew-agent-tokens, then systemctl --user start renew-agent-tokens"
     fi
+    claude() {
+      if (( $# == 0 )) || [[ $1 == -* ]]; then
+        command claude --chrome "$@"
+      else
+        command claude "$@"
+      fi
+    }
   '';
-
-  # Workaround: Claude Code's /chrome setup refuses to run in WSL ("not supported in WSL"), so
-  # Claude in Chrome can't be enabled by default there. The --chrome flag still works: it reaches
-  # the Windows Chrome through the account's browser connection (ADR 0002). Interactive shells only.
-  home.shellAliases.claude = lib.mkIf pkgs.stdenv.hostPlatform.isLinux "claude --chrome";
 
   # Daily Renovate triage (mlzw-infra decisions/0021): headless Claude runs the repo's
   # /renovate-triage skill as the mlzw-agent App with read-only cluster access. Local, not a
