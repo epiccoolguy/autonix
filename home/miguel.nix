@@ -119,11 +119,29 @@
 
   # mlzw nodes: the cluster key is served by the 1Password SSH agent with approval per use, so
   # an agent session cannot reach a node's admin credential on its own (mlzw-infra decisions/0020).
-  programs.ssh.settings."172.22.20.* 172.17.20.* 10.10.20.*" =
-    lib.mkIf pkgs.stdenv.hostPlatform.isDarwin
-      {
-        IdentityAgent = "\"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\"";
-      };
+  # In WSL that agent is the Windows app's named pipe, bridged to a socket below.
+  programs.ssh.settings."172.22.20.* 172.17.20.* 10.10.20.*".IdentityAgent =
+    if pkgs.stdenv.hostPlatform.isDarwin then
+      "\"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\""
+    else
+      "\${XDG_RUNTIME_DIR}/1password-agent.sock";
+
+  systemd.user.services.onepassword-ssh-agent = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    Unit.Description = "Windows 1Password SSH agent, bridged into WSL";
+    Service.ExecStart =
+      let
+        npiperelay = pkgs.runCommand "npiperelay.exe" { } ''
+          install -m755 ${
+            pkgs.fetchurl {
+              url = "https://github.com/albertony/npiperelay/releases/download/v1.12.3/npiperelay_windows_amd64.exe";
+              hash = "sha256-o01JEoRl9Z+plJGsKsqdn7fHrl7KyVAEsy26Ojwom4g=";
+            }
+          } $out
+        '';
+      in
+      "${lib.getExe pkgs.socat} UNIX-LISTEN:%t/1password-agent.sock,fork,unlink-early EXEC:\"${npiperelay} -ei -s //./pipe/openssh-ssh-agent\",nofork";
+    Install.WantedBy = [ "default.target" ];
+  };
 
   # The desktop's mDNS name also resolves to its ISP-assigned IPv6 addresses, which the
   # Hyper-V firewall rule (private IPv4 ranges only, ADR 0002) blocks; ssh has no IPv4 fallback.
@@ -227,8 +245,10 @@
     };
   };
 
-  # The desktop's renewal of its own credentials. There is no notification centre in WSL, so a
-  # failed run is announced by every new interactive shell until a run succeeds.
+  # The desktop's renewal of its own credentials. Its ssh and mlzw-admin steps wait for 1Password
+  # approval on the desktop's screen, so a run with nobody there fails; tokens last 30 days, so a
+  # later week or a manual start catches up. There is no notification centre in WSL: a failed run
+  # is announced by every new interactive shell until a run succeeds.
   systemd.user.services.renew-agent-tokens = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     Unit = {
       Description = "Renew the mlzw agent credentials";
@@ -237,6 +257,8 @@
     };
     Service = {
       Type = "oneshot";
+      # The script bounds each of its four steps at 5 minutes; systemd's default is 90 s.
+      TimeoutStartSec = "30min";
       ExecStart = "${config.home.homeDirectory}/github.com/mlzw-dev/mlzw-infra/scripts/renew-agent-tokens.sh";
       Environment = "PATH=/etc/profiles/per-user/miguel/bin:/run/current-system/sw/bin";
     };

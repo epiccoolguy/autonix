@@ -20,6 +20,11 @@
     ];
   };
 
+  # mlzw-hp's control plane, which mlzw-infra's build-agent-kubeconfig.sh reaches over ssh. Matches
+  # the Mac's known_hosts; update it here if the node is reinstalled.
+  programs.ssh.knownHosts."172.22.20.10".publicKey =
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP9w90i52qsqXD0oh6qY2Hjs1vJSyD6uN37mrapJ2iQy";
+
   # The casks in darwin/miguel.nix.
   environment.systemPackages = with inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}; [
     antigravity-cli
