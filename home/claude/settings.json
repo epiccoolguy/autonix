@@ -96,7 +96,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -e '.tool_input.command // \"\" | test(\"\\\\bp(grep|kill)\\\\b[^|;&\\\\n]*\\\\s(-[a-zA-Z]*f[a-zA-Z]*|--full)\\\\b\")' >/dev/null || exit 0; echo 'Blocked: pgrep/pkill -f match the shell running them (its command line contains the pattern), so checks always succeed and wait loops never end. Run the job as its own background command and let it report when it ends, or keep its PID ($!) and wait on that.' >&2; exit 2"
+            "command": "jq -e '.tool_input.command // \"\" | gsub(\"\\\\\\\\\\n\"; \" \") | test(\"(^|[;&|(!{\\\\n]|\\\\b(while|until|if|then|do|else|sudo|exec|time|watch|xargs)\\\\s)\\\\s*p(grep|kill)\\\\b[^|;&\\\\n]*?\\\\s(-[a-zA-Z]*f[a-zA-Z]*|--full)\\\\b\")' >/dev/null || exit 0; echo 'Blocked: pgrep/pkill -f match the shell running them (its command line contains the pattern), so checks always succeed and wait loops never end. Run the job as its own background command and let it report when it ends, or keep its PID ($!) and wait on that.' >&2; exit 2"
           }
         ]
       }
