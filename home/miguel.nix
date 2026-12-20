@@ -170,7 +170,7 @@
   home.file = {
     ".vibe/AGENTS.md".source = ./AGENTS.md;
     ".vibe/config.toml" = {
-      source = config.lib.file.mkOutOfStoreSymlink "/etc/nix-darwin/home/vibe/config.toml";
+      source = config.lib.file.mkOutOfStoreSymlink "${config.lib.autonix.repo}/home/vibe/config.toml";
       force = true;
     };
   };

@@ -6,6 +6,8 @@
   ...
 }:
 let
+  # The checkout each rebuild tool reads by default: darwin-rebuild /etc/nix-darwin, nixos-rebuild /etc/nixos.
+  repo = if pkgs.stdenv.hostPlatform.isDarwin then "/etc/nix-darwin" else "/etc/nixos";
   # Evals stay in the repo next to the skill but aren't deployed, matching
   # skill-creator's packaging (it drops a skill's root evals/ when shipping).
   skillSource =
@@ -68,6 +70,8 @@ let
   };
 in
 {
+  lib.autonix.repo = repo;
+
   home.stateVersion = "25.05";
 
   programs.home-manager.enable = true;
@@ -171,7 +175,7 @@ in
         if pkgs.stdenv.hostPlatform.isDarwin then
           ''exec sudo darwin-rebuild switch "$@"''
         else
-          ''exec nixos-rebuild switch --sudo --flake /etc/nix-darwin "$@"''
+          ''exec nixos-rebuild switch --sudo "$@"''
       ))
     ]
     # The podman machine stays off until needed; agents stop it when done. NixOS runs docker natively.
@@ -610,20 +614,22 @@ in
     ".copilot/copilot-instructions.md".source = ./AGENTS.md;
 
     ".codex/config.toml" = {
-      source = config.lib.file.mkOutOfStoreSymlink "/etc/nix-darwin/home/codex/config.toml";
+      source = config.lib.file.mkOutOfStoreSymlink "${repo}/home/codex/config.toml";
       force = true;
     };
     ".codex/rules/default.rules" = {
-      source = config.lib.file.mkOutOfStoreSymlink "/etc/nix-darwin/home/codex/rules/default.rules";
+      source = config.lib.file.mkOutOfStoreSymlink "${repo}/home/codex/rules/default.rules";
       force = true;
     };
     ".claude/settings.json".source =
-      config.lib.file.mkOutOfStoreSymlink "/etc/nix-darwin/home/claude/settings.json";
+      config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/settings.json";
     ".claude/statusline.sh".source =
-      config.lib.file.mkOutOfStoreSymlink "/etc/nix-darwin/home/claude/statusline.sh";
+      config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/statusline.sh";
+    ".claude/codex-broker-gc.sh".source =
+      config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/codex-broker-gc.sh";
 
     ".gemini/antigravity-cli/settings.json" = {
-      source = config.lib.file.mkOutOfStoreSymlink "/etc/nix-darwin/home/antigravity/settings.json";
+      source = config.lib.file.mkOutOfStoreSymlink "${repo}/home/antigravity/settings.json";
       force = true;
     };
   };
@@ -768,7 +774,7 @@ in
         gemini_config_dir="$HOME/.gemini/config"
         mkdir -p "$gemini_config_dir"
 
-        template="/etc/nix-darwin/home/antigravity/mcp_config.json"
+        template="${repo}/home/antigravity/mcp_config.json"
         if [ -f "$template" ]; then
           pat=""
           if [ -f "$env_file" ]; then
