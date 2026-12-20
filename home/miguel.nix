@@ -204,7 +204,7 @@
       ProgramArguments = [
         "${pkgs.writeShellScript "renew-agent-tokens" ''
           echo "== $(date)"
-          if ! ${config.home.homeDirectory}/github.com/epiccoolguy/mlzw-infra/scripts/renew-agent-tokens.sh; then
+          if ! ${config.home.homeDirectory}/github.com/mlzw-dev/mlzw-infra/scripts/renew-agent-tokens.sh; then
             /usr/bin/osascript -e 'display notification "See ~/Library/Logs/renew-agent-tokens.log" with title "mlzw agent token renewal failed"'
             exit 1
           fi
