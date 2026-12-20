@@ -227,10 +227,14 @@
     };
   };
 
-  # The desktop's renewal of its own credentials. A failure leaves the unit failed
-  # (`systemctl --user --failed`; the log is in `journalctl --user -u renew-agent-tokens`).
+  # The desktop's renewal of its own credentials. There is no notification centre in WSL, so a
+  # failed run is announced by every new interactive shell until a run succeeds.
   systemd.user.services.renew-agent-tokens = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-    Unit.Description = "Renew the mlzw agent credentials";
+    Unit = {
+      Description = "Renew the mlzw agent credentials";
+      # Skipped until the owner clones mlzw-infra and mints the first credentials (README).
+      ConditionPathExists = "${config.home.homeDirectory}/github.com/epiccoolguy/mlzw-infra/scripts/renew-agent-tokens.sh";
+    };
     Service = {
       Type = "oneshot";
       ExecStart = "${config.home.homeDirectory}/github.com/epiccoolguy/mlzw-infra/scripts/renew-agent-tokens.sh";
@@ -245,6 +249,12 @@
     };
     Install.WantedBy = [ "timers.target" ];
   };
+
+  programs.zsh.initContent = lib.mkIf pkgs.stdenv.hostPlatform.isLinux ''
+    if [[ -o interactive ]] && systemctl --user --quiet is-failed renew-agent-tokens.service; then
+      print -u2 "mlzw agent token renewal failed: journalctl --user -u renew-agent-tokens, then systemctl --user start renew-agent-tokens"
+    fi
+  '';
 
   # Daily Renovate triage (mlzw-infra decisions/0021): headless Claude runs the repo's
   # /renovate-triage skill as the mlzw-agent App with read-only cluster access. Local, not a
