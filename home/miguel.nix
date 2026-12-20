@@ -275,8 +275,9 @@
   # Workaround: Claude Code's /chrome setup refuses to run in WSL ("not supported in WSL"), so
   # Claude in Chrome can't be enabled by default there. The --chrome flag still works: it reaches
   # the Windows Chrome through the account's browser connection (ADR 0002). Interactive shells
-  # only, and only for a session launch (no arguments, or options first): before a subcommand
-  # such as `logs` or `attach`, --chrome breaks its dispatch.
+  # only, and only with no arguments or options first: before a subcommand such as `logs` or
+  # `attach`, --chrome breaks its dispatch. `claude "prompt"` therefore runs without it; telling a
+  # prompt from a subcommand would need a list of subcommands, which go stale (some are unlisted).
   # Also the desktop's failed-renewal notice (renew-agent-tokens above).
   programs.zsh.initContent = lib.mkIf pkgs.stdenv.hostPlatform.isLinux ''
     if [[ -o interactive ]] && systemctl --user --quiet is-failed renew-agent-tokens.service; then
