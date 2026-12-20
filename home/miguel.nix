@@ -212,6 +212,27 @@
     url = "https://mcp.eu.ovhcloud.com/mcp/v1_domain";
   };
 
+  # Local two-way voice via VoiceMode; speech runs on the mlx-audio service VoiceMode
+  # installs (docs/adr/0003-local-voice-for-claude-code.md). `voicemode`, not the
+  # launcher: the launcher bridges to a remote server when VOICEMODE_MCP_URL is set.
+  programs.claude-code.mcpServers.voicemode = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    type = "stdio";
+    command = "${pkgs.uv}/bin/uvx";
+    args = [
+      "--from"
+      "voice-mode==9.2.2"
+      "voicemode"
+    ];
+    env = {
+      VOICEMODE_TTS_BASE_URLS = "http://127.0.0.1:8890/v1";
+      VOICEMODE_STT_BASE_URLS = "http://127.0.0.1:8890/v1";
+      VOICEMODE_STT_MODEL = "mlx-community/parakeet-tdt-0.6b-v3";
+      VOICEMODE_STT_TIMEOUT_LOCAL = "180";
+      VOICEMODE_STT_RETRY_ATTEMPTS = "0";
+      VOICEMODE_CONTROL_CHANNEL_ENABLED = "true";
+    };
+  };
+
   # Weekly renewal of the 30-day mlzw agent credentials the MCP servers use (kubeconfig,
   # Argo CD and Grafana tokens), via mlzw-infra's script. Needs the LAN or VPN; a missed
   # run (asleep) runs on wake. Failures raise a notification so nothing expires unnoticed.
