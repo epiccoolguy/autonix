@@ -138,10 +138,12 @@ if ($FirstBuild) {
     if ($LASTEXITCODE) { throw 'Failed to restart NixOS after the first switch.' }
 }
 
-# Mirrored networking puts WSL behind the Hyper-V firewall, which blocks inbound ssh from the LAN.
-# Private ranges only: the hp LAN and VPN, never a public network.
-if (-not (Get-NetFirewallHyperVRule -Name 'autonix-lan' -ErrorAction SilentlyContinue)) {
-    New-NetFirewallHyperVRule -Name 'autonix-lan' -DisplayName 'autonix: private networks to WSL' -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -RemoteAddresses '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16' -Action Allow | Out-Null
+# Mirrored networking puts WSL behind the Hyper-V firewall, which blocks inbound traffic from the LAN.
+# Only ssh, and only from private ranges (the hp LAN and VPN): dev servers and docker-published ports
+# stay off the network, and browser checks use the desktop's own Chrome on localhost.
+Remove-NetFirewallHyperVRule -Name 'autonix-lan' -ErrorAction SilentlyContinue
+if (-not (Get-NetFirewallHyperVRule -Name 'autonix-ssh' -ErrorAction SilentlyContinue)) {
+    New-NetFirewallHyperVRule -Name 'autonix-ssh' -DisplayName 'autonix: ssh from private networks to WSL' -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 22 -RemoteAddresses '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16' -Action Allow | Out-Null
 }
 # WSL stops once its last process exits; this keeps it (sshd, agent sessions) up from boot.
 $Action = New-ScheduledTaskAction -Execute 'wsl.exe' -Argument "-d $Distro --exec /run/current-system/sw/bin/sleep infinity"
