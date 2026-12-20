@@ -62,6 +62,9 @@
 
   # Claude Code's and Codex's sandboxes run on bubblewrap; Claude's also needs socat.
   environment.systemPackages = [
+    # Same CLIs as darwin/common.nix's brews and casks.
+    pkgs.azure-cli
+    pkgs.powershell
     pkgs.bubblewrap
     pkgs.socat
     # xdg-open for WSL (wslu is archived): links, e.g. from gh auth login, open in the Windows browser.
