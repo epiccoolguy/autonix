@@ -102,7 +102,7 @@ fi
 '@
 # NixOS-WSL changes the default user with `boot` and a restart, not `switch`.
 # Silenced inside Linux: Windows PowerShell 5.1 turns redirected native stderr into a terminating error.
-wsl.exe -d $Distro -u root --exec /run/current-system/sw/bin/sh -c 'id miguel >/dev/null 2>&1'
+wsl.exe -d $Distro -u root --exec /run/current-system/sw/bin/sh -c '/run/current-system/sw/bin/id miguel >/dev/null 2>&1'
 $FirstBuild = [bool]$LASTEXITCODE
 if ($FirstBuild) {
     # miguel does not exist yet, so root builds, and Nix only opens a repo its caller owns.
