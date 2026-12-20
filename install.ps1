@@ -138,6 +138,12 @@ if ($FirstBuild) {
     if ($LASTEXITCODE) { throw 'Failed to restart NixOS after the first switch.' }
 }
 
+# 1Password's SSH agent serves \\.\pipe\openssh-ssh-agent, which WSL reaches for ssh to the mlzw nodes;
+# Windows' own OpenSSH Authentication Agent would take that pipe if it ran.
+if (Get-Service ssh-agent -ErrorAction SilentlyContinue) {
+    Stop-Service ssh-agent
+    Set-Service ssh-agent -StartupType Disabled
+}
 # Mirrored networking puts WSL behind the Hyper-V firewall, which blocks inbound traffic from the LAN.
 # Only ssh, and only from private ranges (the hp LAN and VPN): dev servers and docker-published ports
 # stay off the network, and browser checks use the desktop's own Chrome on localhost.
