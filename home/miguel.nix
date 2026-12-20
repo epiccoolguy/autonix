@@ -249,8 +249,9 @@
         "/v1/audio/transcriptions"
         "--convert"
       ];
-      # --convert writes a temporary wav to the working directory; launchd defaults to /.
-      WorkingDirectory = "/tmp";
+      # --convert stages uploaded audio in the working directory (launchd's default is /);
+      # ~/Library/Caches is user-only, unlike /tmp.
+      WorkingDirectory = "${config.home.homeDirectory}/Library/Caches";
       EnvironmentVariables.PATH = "${pkgs.ffmpeg}/bin:/usr/bin:/bin";
       KeepAlive = true;
       RunAtLoad = true;
