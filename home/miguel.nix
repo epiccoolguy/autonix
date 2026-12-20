@@ -220,7 +220,7 @@
     Unit.Description = "Claude Code Remote Control";
     Service = {
       WorkingDirectory = "/etc/nix-darwin";
-      ExecStart = "/run/current-system/sw/bin/claude remote-control --name Miguels-Desktop --spawn worktree";
+      ExecStart = "/run/current-system/sw/bin/claude remote-control --name Miguels-Desktop --spawn worktree --no-create-session-in-dir";
       Environment = [
         "PATH=${config.home.homeDirectory}/.local/bin:/run/wrappers/bin:/etc/profiles/per-user/miguel/bin:/run/current-system/sw/bin"
       ];
