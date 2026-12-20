@@ -7,7 +7,6 @@
 }:
 {
   wsl.enable = true;
-  time.timeZone = "Europe/Amsterdam";
 
   # nixpkgs a06ec51cfa (NixOS/nixpkgs#603826): NixOS-WSL's /bin holds more than sh, so the
   # /bin -> usr/bin migration leaves /.bin.tmp behind and every later activation fails.

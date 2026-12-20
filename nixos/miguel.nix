@@ -7,6 +7,7 @@
   imports = [ ./common.nix ];
 
   wsl.defaultUser = "miguel";
+  time.timeZone = "Europe/Amsterdam";
 
   users.users.miguel = {
     # The repo's agent configs (home/claude, home/codex, home/vibe) hard-code the macOS home.
