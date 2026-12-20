@@ -161,6 +161,12 @@
   # ~/.agents/skills, which Vibe also reads. Per-file links keep runtime state (logs,
   # caches, trusted_folders.toml) user-owned; secrets stay in ~/.vibe/.env, never here.
   # The config symlink is read-only, so /config edits in Vibe go through this repo.
+  # Vibe rewrites config.toml in its own format and drops comments, so the file is kept in
+  # that format with its notes here: its MCP servers match Claude Code (home/common.nix) and
+  # agy (home/antigravity/mcp_config.json), with absolute commands and an explicit PATH since
+  # the Vibe app starts without a login shell; github authenticates only when Vibe starts
+  # from a shell that exported GITHUB_PAT from ~/.env; thinking matches Codex's
+  # model_reasoning_effort (home/codex/config.toml).
   home.file = {
     ".vibe/AGENTS.md".source = ./AGENTS.md;
     ".vibe/config.toml" = {
