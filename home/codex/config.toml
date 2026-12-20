@@ -11,13 +11,13 @@ trust_level = "trusted"
 [projects."/Users/miguel/github.com/epiccoolguy"]
 trust_level = "trusted"
 
-[projects."/Users/miguel/github.com/epiccoolguy/mlzw-database"]
+[projects."/Users/miguel/github.com/mlzw-dev/mlzw-database"]
 trust_level = "trusted"
 
-[projects."/Users/miguel/github.com/epiccoolguy/mlzw-identity"]
+[projects."/Users/miguel/github.com/mlzw-dev/mlzw-identity"]
 trust_level = "trusted"
 
-[projects."/Users/miguel/github.com/epiccoolguy/mlzw-infra"]
+[projects."/Users/miguel/github.com/mlzw-dev/mlzw-infra"]
 trust_level = "trusted"
 
 [tui]
