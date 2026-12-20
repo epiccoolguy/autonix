@@ -233,11 +233,11 @@
     Unit = {
       Description = "Renew the mlzw agent credentials";
       # Skipped until the owner clones mlzw-infra and mints the first credentials (README).
-      ConditionPathExists = "${config.home.homeDirectory}/github.com/epiccoolguy/mlzw-infra/scripts/renew-agent-tokens.sh";
+      ConditionPathExists = "${config.home.homeDirectory}/github.com/mlzw-dev/mlzw-infra/scripts/renew-agent-tokens.sh";
     };
     Service = {
       Type = "oneshot";
-      ExecStart = "${config.home.homeDirectory}/github.com/epiccoolguy/mlzw-infra/scripts/renew-agent-tokens.sh";
+      ExecStart = "${config.home.homeDirectory}/github.com/mlzw-dev/mlzw-infra/scripts/renew-agent-tokens.sh";
       Environment = "PATH=/etc/profiles/per-user/miguel/bin:/run/current-system/sw/bin";
     };
   };
