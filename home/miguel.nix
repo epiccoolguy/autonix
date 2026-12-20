@@ -125,6 +125,12 @@
         IdentityAgent = "\"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\"";
       };
 
+  # The desktop's mDNS name also resolves to its ISP-assigned IPv6 addresses, which the
+  # Hyper-V firewall rule (private IPv4 ranges only, ADR 0002) blocks; ssh has no IPv4 fallback.
+  programs.ssh.settings."Miguels-Desktop.local" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    AddressFamily = "inet";
+  };
+
   programs.vscode.profiles.default.extensions = with pkgs.vscode-marketplace; [
     anthropic.claude-code
     anthropic.url-content-opener
