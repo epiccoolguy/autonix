@@ -220,14 +220,18 @@
   };
 
   # The desktop has no terminal open: Remote Control runs as a service so the Claude app can
-  # start sessions on it. Runs from the repo, as home-directory trust is never saved; each
-  # session gets its own worktree. Lingering (nixos/miguel.nix) starts it at boot.
+  # start sessions on it, each in its own worktree. It serves a clone of its own: Remote Control
+  # refuses a folder an interactive session already serves, and home-directory trust is never
+  # saved. Lingering (nixos/miguel.nix) starts it at boot.
   systemd.user.services.claude-remote-control = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     Unit.Description = "Claude Code Remote Control";
     Service = {
-      WorkingDirectory = "/etc/nix-darwin";
       # A login shell gives sessions the same PATH and session variables as a terminal.
-      ExecStart = "${lib.getExe pkgs.zsh} -lc 'exec claude remote-control --name Miguels-Desktop --spawn worktree --no-create-session-in-dir'";
+      ExecStart = "${lib.getExe pkgs.zsh} -lc ${pkgs.writeShellScript "claude-remote-control" ''
+        dir=${config.xdg.stateHome}/remote-control/autonix
+        [ -d "$dir/.git" ] || git clone -q https://github.com/epiccoolguy/autonix.git "$dir" || exit 1
+        cd "$dir" && exec claude remote-control --name Miguels-Desktop --spawn worktree --no-create-session-in-dir
+      ''}";
       Restart = "always";
       RestartSec = 30;
     };
