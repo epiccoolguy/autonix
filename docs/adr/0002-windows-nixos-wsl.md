@@ -26,7 +26,7 @@ Findings (2026-12):
 - Access: Remote Control for Claude sessions, started on demand from a session (`claude remote-control` or `/remote-control`) as on the Mac; `sshd` (keys only, the Mac's Secure Enclave key) over the hp LAN or VPN for everything else. No Tailscale and no RDP.
 - Each machine signs in separately (`gh`, agents, `~/.env` tokens); no credentials are copied. Git uses HTTPS through `gh`.
 - Scheduled jobs (Renovate triage) stay on the Mac only. Per-machine credentials are the exception: each machine renews its own agent tokens weekly.
-- `install.ps1` bootstraps the Windows side idempotently: computer name, WSL, `windows/configuration.winget`, `.wslconfig` (mirrored networking, 75% of RAM, sparse VHD), the NixOS-WSL image (pinned by SHA-256), the first build, a Hyper-V firewall rule admitting only ssh (TCP 22) from private ranges, and a boot-time keep-alive task.
+- `install.ps1` bootstraps the Windows side idempotently: computer name, WSL, `windows/configuration.winget`, `.wslconfig` (mirrored networking, 75% of RAM, sparse VHD, idle cache reclaim with `dropcache`: `gradual` breaks a Docker daemon running as a service in WSL), the NixOS-WSL image (pinned by SHA-256), the first build, a Hyper-V firewall rule admitting only ssh (TCP 22) from private ranges, and a boot-time keep-alive task.
 - CI builds the NixOS host on Linux alongside the macOS hosts, so the auto-merged daily update cannot break it unnoticed.
 
 ## Alternatives
