@@ -12,20 +12,22 @@
   # /bin -> usr/bin migration leaves /.bin.tmp behind and every later activation fails.
   # Drop this once the locked nixpkgs contains that commit.
   system.activationScripts.binsh = lib.mkForce (
-    lib.stringAfter [ "stdio" ] ''
-      mkdir -p -m 0755 /usr/bin
-      ln -sfn "${config.environment.binsh}" /usr/bin/.sh.tmp
-      mv /usr/bin/.sh.tmp /usr/bin/sh
+    lib.stringAfter [ "stdio" ] (
+      lib.optionalString config.environment.createBinSh ''
+        mkdir -p -m 0755 /usr/bin
+        ln -sfn "${config.environment.binsh}" /usr/bin/.sh.tmp
+        mv /usr/bin/.sh.tmp /usr/bin/sh
 
-      rm -rf /.bin.tmp
-      ln -sfn usr/bin /.bin.tmp
-      if [ -d /bin ] && [ ! -L /bin ]; then
-        mv --exchange --no-target-directory /.bin.tmp /bin
         rm -rf /.bin.tmp
-      else
-        mv --no-target-directory /.bin.tmp /bin
-      fi
-    ''
+        ln -sfn usr/bin /.bin.tmp
+        if [ -d /bin ] && [ ! -L /bin ]; then
+          mv --exchange --no-target-directory /.bin.tmp /bin
+          rm -rf /.bin.tmp
+        else
+          mv --no-target-directory /.bin.tmp /bin
+        fi
+      ''
+    )
   );
 
   nix.settings = {
@@ -62,6 +64,9 @@
   environment.systemPackages = [
     pkgs.bubblewrap
     pkgs.socat
+    # xdg-open for WSL (wslu is archived): links, e.g. from gh auth login, open in the Windows browser.
+    # explorer.exe exits 1 even when it opened the link.
+    (pkgs.writeShellScriptBin "xdg-open" ''/mnt/c/Windows/explorer.exe "$1" || true'')
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.copilot-cli
   ];
 
