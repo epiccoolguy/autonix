@@ -99,9 +99,16 @@
     "command": "~/.claude/statusline.sh"
   },
   "enabledPlugins": {
+    "gemini@gemini-plugin-cc": true,
     "mistral@mistral-plugin-cc": true
   },
   "extraKnownMarketplaces": {
+    "gemini-plugin-cc": {
+      "source": {
+        "source": "github",
+        "repo": "epiccoolguy/gemini-plugin-cc"
+      }
+    },
     "mistral-plugin-cc": {
       "source": {
         "source": "github",
