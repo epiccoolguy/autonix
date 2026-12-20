@@ -19,4 +19,5 @@ Cross-cutting decisions are recorded in `docs/adr/`; read the matching record be
 ## Commands
 
 - Applying (`switch`: `darwin-rebuild` on macOS, `nixos-rebuild` on NixOS) needs sudo - hand it to me.
+- `switch` builds `/etc/nix-darwin`, not the checkout you work in: after a merge, `git -C /etc/nix-darwin pull --ff-only` before handing it over. On the desktop, Remote Control sessions start from a separate clone.
 - Don't run `nix flake update` unprompted; a daily workflow bumps inputs.
