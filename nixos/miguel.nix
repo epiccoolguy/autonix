@@ -13,6 +13,8 @@
     home = "/Users/miguel";
     shell = pkgs.zsh;
     extraGroups = [ "docker" ];
+    # Starts the user manager at boot, so user timers (agent token renewal) run with nobody signed in.
+    linger = true;
     openssh.authorizedKeys.keys = [
       "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBPO6bsiDodXwvS5joLFdMYcvL0vO2TW8p/zkmUjrV5hVlU3XhvWJfSlSwLWJLdwxsGDeG+fbEniY60xDpqoJKMoAAAAEc3NoOg== miguel@Miguels-MacBook-Air"
     ];
