@@ -160,7 +160,7 @@
   # instructions plus config from this repo. Skills are already shared via
   # ~/.agents/skills, which Vibe also reads. Per-file links keep runtime state (logs,
   # caches, trusted_folders.toml) user-owned; secrets stay in ~/.vibe/.env, never here.
-  # The config symlink is read-only, so /config edits in Vibe go through this repo.
+  # config.toml links to the checkout, so /config edits in Vibe land in this repo.
   # Vibe rewrites config.toml in its own format and drops comments, so the file is kept in
   # that format with its notes here: its MCP servers match Claude Code (home/common.nix) and
   # agy (home/antigravity/mcp_config.json), with absolute commands and an explicit PATH since
