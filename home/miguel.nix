@@ -229,8 +229,13 @@
       # A login shell gives sessions the same PATH and session variables as a terminal.
       ExecStart = "${lib.getExe pkgs.zsh} -lc ${pkgs.writeShellScript "claude-remote-control" ''
         dir=${config.xdg.stateHome}/remote-control/autonix
-        [ -d "$dir/.git" ] || git clone -q https://github.com/epiccoolguy/autonix.git "$dir" || exit 1
-        cd "$dir" && exec claude remote-control --name Miguels-Desktop --spawn worktree --no-create-session-in-dir
+        if [ ! -d "$dir/.git" ]; then
+          rm -rf "$dir.tmp"
+          git clone -q https://github.com/epiccoolguy/autonix.git "$dir.tmp" && mv "$dir.tmp" "$dir" || exit 1
+        fi
+        # Starts from origin/master, like renovate-triage's clone; a failed fetch keeps the last one.
+        cd "$dir" && { git fetch -q origin && git checkout -q -f --detach origin/master || true; }
+        exec claude remote-control --name Miguels-Desktop --spawn worktree --no-create-session-in-dir
       ''}";
       Restart = "always";
       RestartSec = 30;
