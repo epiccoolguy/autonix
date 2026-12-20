@@ -11,7 +11,19 @@ trust_level = "trusted"
 [projects."/Users/miguel/github.com/epiccoolguy"]
 trust_level = "trusted"
 
-[projects."/Users/miguel/github.com/mlzw-dev"]
+[projects."/Users/miguel/github.com/mlzw-dev/mlzw-ci"]
+trust_level = "trusted"
+
+[projects."/Users/miguel/github.com/mlzw-dev/mlzw-communications"]
+trust_level = "trusted"
+
+[projects."/Users/miguel/github.com/mlzw-dev/mlzw-design-system"]
+trust_level = "trusted"
+
+[projects."/Users/miguel/github.com/mlzw-dev/mlzw-messaging"]
+trust_level = "trusted"
+
+[projects."/Users/miguel/github.com/mlzw-dev/mlzw-minerva"]
 trust_level = "trusted"
 
 [projects."/Users/miguel/github.com/mlzw-dev/mlzw-database"]
