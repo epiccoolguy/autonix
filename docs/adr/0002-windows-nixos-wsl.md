@@ -13,7 +13,7 @@ Findings (2026-12):
 - WSL2 is roughly 13% slower than bare metal; repositories on `/mnt/c` (9P) are 30-50x slower on small-file work, so everything lives on the distro's ext4.
 - WSL stops a distro shortly after its last process exits; memory defaults to 50% of RAM; only VHDs created after `sparseVhd=true` give space back.
 - Prebuilt vendor binaries (VS Code and Zed remote servers) need `nix-ld` on NixOS. Claude Code and Codex sandbox with bubblewrap, which works in WSL2.
-- Claude in Chrome is unsupported in WSL.
+- Claude in Chrome works from WSL: a session there drives the Windows Chrome, and with mirrored networking that Chrome reaches WSL's `localhost` servers.
 - numtide/llm-agents.nix packages claude-code, codex, antigravity-cli, mistral-vibe and copilot-cli daily with a binary cache; its claude-code matched the Homebrew cask's version, ahead of nixpkgs.
 
 ## Decision
@@ -25,8 +25,8 @@ Findings (2026-12):
 - Docker runs rootful and natively (kind supports it best); the Mac keeps podman.
 - Access: Remote Control for Claude sessions, started on demand from a session (`claude remote-control` or `/remote-control`) as on the Mac; `sshd` (keys only, the Mac's Secure Enclave key) over the hp LAN or VPN for everything else. No Tailscale and no RDP.
 - Each machine signs in separately (`gh`, agents, `~/.env` tokens); no credentials are copied. Git uses HTTPS through `gh`.
-- Scheduled jobs (Renovate triage, token renewal) stay on the Mac only.
-- `install.ps1` bootstraps the Windows side idempotently: computer name, WSL, `windows/configuration.winget`, `.wslconfig` (mirrored networking, 75% of RAM, sparse VHD), the NixOS-WSL image (pinned by SHA-256), the first build, a Hyper-V firewall rule for private ranges and a boot-time keep-alive task.
+- Scheduled jobs (Renovate triage) stay on the Mac only. Per-machine credentials are the exception: each machine renews its own agent tokens weekly.
+- `install.ps1` bootstraps the Windows side idempotently: computer name, WSL, `windows/configuration.winget`, `.wslconfig` (mirrored networking, 75% of RAM, sparse VHD), the NixOS-WSL image (pinned by SHA-256), the first build, a Hyper-V firewall rule admitting only ssh (TCP 22) from private ranges, and a boot-time keep-alive task.
 - CI builds the NixOS host on Linux alongside the macOS hosts, so the auto-merged daily update cannot break it unnoticed.
 
 ## Alternatives
@@ -38,8 +38,9 @@ Findings (2026-12):
 
 ## Consequences
 
-- Browser checks run from the Mac's Chrome against the desktop's dev servers over the LAN.
-- The Hyper-V firewall allows inbound traffic to WSL from private address ranges only; services listening on all interfaces are reachable from the hp LAN and VPN.
+- Browser checks on the desktop run in its own Windows Chrome through Claude in Chrome, against dev servers on `localhost`; dev servers bind to `localhost`.
+- The Hyper-V firewall admits only ssh (TCP 22) from private ranges; dev servers and docker-published ports (databases, the kind API) are not reachable from the LAN or VPN, even when bound to all interfaces. Anything else that must be reachable gets its own narrow rule in `install.ps1`.
+- mDNS also answers `Miguels-Desktop.local` with the PC's global IPv6 addresses, which the firewall does not admit (the prefix is ISP-assigned), so ssh clients use IPv4 for this host (`AddressFamily inet` on the Mac).
 - The 1Password CLI (`op.exe`, used by `op` and `mlzw-admin` in WSL) is installed by hand from a non-admin PowerShell: it is a per-user winget package, and the elevated bootstrap fails on it with `APPINSTALLER_CLI_ERROR_ADMIN_CONTEXT_ACTION_PROHIBITED`. The 1Password app's Settings > Developer > "Integrate with 1Password CLI" is also turned on by hand; until then `op` finds no account. Its approval prompt shows on the desktop's screen, also for `op` run over ssh.
 - As on the Mac, `/etc/nixos` is the single autonix checkout, the one `switch` builds; sessions work in worktrees, and other repos live under `~/github.com/<owner>/<repo>`. No Remote Control service: it refuses a folder an interactive session already serves, so sessions start Remote Control on demand instead.
 - Desktops set up before the move to `/etc/nixos` rerun `install.ps1` rather than `switch`: it moves the checkout before building, and `switch` refuses to run until it has. Generations from before the move point at `/etc/nix-darwin` and break if rolled back to.
