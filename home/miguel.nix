@@ -213,6 +213,23 @@
     };
   };
 
+  # The desktop has no terminal open: Remote Control runs as a service so the Claude app can
+  # start sessions on it. Runs from the repo, as home-directory trust is never saved; each
+  # session gets its own worktree. Lingering (nixos/miguel.nix) starts it at boot.
+  systemd.user.services.claude-remote-control = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    Unit.Description = "Claude Code Remote Control";
+    Service = {
+      WorkingDirectory = "/etc/nix-darwin";
+      ExecStart = "/run/current-system/sw/bin/claude remote-control --name Miguels-Desktop --spawn worktree";
+      Environment = [
+        "PATH=${config.home.homeDirectory}/.local/bin:/run/wrappers/bin:/etc/profiles/per-user/miguel/bin:/run/current-system/sw/bin"
+      ];
+      Restart = "always";
+      RestartSec = 30;
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
   # Daily Renovate triage (mlzw-infra decisions/0021): headless Claude runs the repo's
   # /renovate-triage skill as the mlzw-agent App with read-only cluster access. Local, not a
   # cloud routine, because verifying a deploy needs the LAN-only cluster and Argo. A missed

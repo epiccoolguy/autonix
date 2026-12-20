@@ -13,6 +13,8 @@
     home = "/Users/miguel";
     shell = pkgs.zsh;
     extraGroups = [ "docker" ];
+    # Starts the user manager at boot, for the Remote Control service in home/miguel.nix.
+    linger = true;
     openssh.authorizedKeys.keys = [
       "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBPO6bsiDodXwvS5joLFdMYcvL0vO2TW8p/zkmUjrV5hVlU3XhvWJfSlSwLWJLdwxsGDeG+fbEniY60xDpqoJKMoAAAAEc3NoOg== miguel@Miguels-MacBook-Air"
     ];
@@ -26,12 +28,14 @@
     mistral-vibe
     # 1Password's WSL integration is the Windows op.exe; scripts such as mlzw-admin call `op`.
     # Not in the bootstrap: it is a per-user package, which the elevated winget may not install (0x8A15007D).
+    # Services and ssh logins lack the Windows PATH, so fall back to winget's install location.
     (pkgs.writeShellScriptBin "op" ''
-      command -v op.exe >/dev/null || {
+      exe=$(command -v op.exe || ls /mnt/c/Users/*/AppData/Local/Microsoft/WinGet/Packages/AgileBits.1Password.CLI_*/op.exe 2>/dev/null | head -n1)
+      [ -n "$exe" ] || {
         echo "op: install the 1Password CLI from a non-admin PowerShell: winget install -e --id AgileBits.1Password.CLI" >&2
         exit 127
       }
-      exec op.exe "$@"
+      exec "$exe" "$@"
     '')
   ];
 }
