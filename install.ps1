@@ -80,20 +80,28 @@ function Invoke-Nixos([string]$Script, [string]$User = 'root') {
 # The image predates our nix.settings, so the first build passes the flakes and cache settings itself.
 $Rebuild = "--flake /etc/nixos#$HostName --option extra-experimental-features 'nix-command flakes' --option extra-substituters https://cache.numtide.com --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
 # /etc/nixos is nixos-rebuild's default flake location. The image's own /etc/nixos is kept aside, and
-# a checkout from before the move (/etc/nix-darwin) moves there with its uncommitted work.
-# Reruns pick up fixes pushed since the first clone. Git runs as the checkout's owner, so its hooks
-# and config never run as root, and only a master checkout is moved; anything else is left as is.
+# a checkout from before the move (/etc/nix-darwin, on any branch) moves there with its uncommitted
+# work. Reruns pick up fixes pushed since the first clone. Git runs as the checkout's owner, so its
+# hooks and config never run as root, and only a master checkout is updated; anything else is left as is.
 Invoke-Nixos @'
-moved=
 if [ ! -d /etc/nixos/.git ]; then
   if [ -e /etc/nixos ]; then mv --backup=numbered -T /etc/nixos /etc/nixos.before-autonix || exit 1; fi
-  if [ -d /etc/nix-darwin/.git ]; then mv -T /etc/nix-darwin /etc/nixos && moved=1 || exit 1; fi
+  if [ -d /etc/nix-darwin/.git ]; then mv -T /etc/nix-darwin /etc/nixos || exit 1; fi
 fi
 owner=$(stat -c %U /etc/nixos 2>/dev/null || echo root)
 git() { runuser -u "$owner" -- env HOME="$(getent passwd "$owner" | cut -d: -f6)" nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git -c git "$@"; }
-if [ -n "$moved" ]; then
-  # Worktrees record absolute paths; those inside the checkout moved with it.
-  git -C /etc/nixos worktree repair $(ls -d /etc/nixos/.claude/worktrees/*/ 2>/dev/null) || echo 'Some worktrees need `git worktree repair`.'
+if [ -d /etc/nixos/.git ]; then
+  case "$(git -C /etc/nixos remote get-url origin)" in
+    */epiccoolguy/autonix|*/epiccoolguy/autonix.git) ;;
+    *) echo '/etc/nixos is a checkout of another repo; move it aside and run this again.'; exit 1 ;;
+  esac
+  # Worktrees record absolute paths, and those inside the checkout moved with it. Every run
+  # repairs them all, so an interrupted move is finished by the next one.
+  set --
+  for w in $(git -C /etc/nixos worktree list --porcelain | sed -n 's|^worktree /etc/nix-darwin/|worktree /etc/nixos/|; s|^worktree ||p' | tail -n +2); do
+    [ -d "$w" ] && set -- "$@" "$w"
+  done
+  [ $# -eq 0 ] || git -C /etc/nixos worktree repair "$@" || exit 1
 fi
 if [ ! -d /etc/nixos/.git ]; then
   git clone https://github.com/epiccoolguy/autonix /etc/nixos
