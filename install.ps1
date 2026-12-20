@@ -77,7 +77,9 @@ function Invoke-Nixos([string]$Script, [string]$User = 'root') {
 
 # The image predates our nix.settings, so the first build passes the flakes and cache settings itself.
 $Rebuild = "--flake /etc/nix-darwin#$HostName --option extra-experimental-features 'nix-command flakes' --option extra-substituters https://cache.numtide.com --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-Invoke-Nixos "[ -d /etc/nix-darwin/.git ] || nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git -c git clone https://github.com/epiccoolguy/autonix /etc/nix-darwin"
+# Reruns pick up fixes pushed since the first clone; safe.directory because miguel owns it after the first run.
+$Git = "nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git -c git -c safe.directory=/etc/nix-darwin"
+Invoke-Nixos "if [ -d /etc/nix-darwin/.git ]; then $Git -C /etc/nix-darwin pull --ff-only; else $Git clone https://github.com/epiccoolguy/autonix /etc/nix-darwin; fi"
 # NixOS-WSL changes the default user with `boot` and a restart, not `switch`.
 # Silenced inside Linux: Windows PowerShell 5.1 turns redirected native stderr into a terminating error.
 wsl.exe -d $Distro -u root --exec /run/current-system/sw/bin/sh -c 'id miguel >/dev/null 2>&1'
