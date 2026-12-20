@@ -63,7 +63,8 @@
   # Claude Code's and Codex's sandboxes run on bubblewrap; Claude's also needs socat.
   environment.systemPackages = [
     # Same CLIs as darwin/common.nix's brews and casks.
-    pkgs.azure-cli
+    # Nix's az cannot add extensions at runtime (no pip), so azure-devops is built in.
+    (pkgs.azure-cli.withExtensions [ pkgs.azure-cli.extensions.azure-devops ])
     pkgs.powershell
     pkgs.bubblewrap
     pkgs.socat
