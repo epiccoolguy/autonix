@@ -46,8 +46,6 @@
     dates = "Sun 03:15";
     options = "--delete-older-than 14d";
   };
-  # The WSL disk only grows; fstrim hands freed blocks back to the sparse VHD.
-  services.fstrim.enable = true;
 
   system.configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
   # The NixOS-WSL release install.ps1 installs from.
