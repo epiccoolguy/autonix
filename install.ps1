@@ -92,7 +92,11 @@ else
     echo "Keeping /etc/nix-darwin as is: it is on '$branch', not master."
   else
     git -C /etc/nix-darwin fetch origin master || exit 1
-    git -C /etc/nix-darwin merge --ff-only origin/master || echo 'Keeping /etc/nix-darwin as is: it does not fast-forward to origin/master.'
+    if git -C /etc/nix-darwin merge-base --is-ancestor HEAD FETCH_HEAD; then
+      git -C /etc/nix-darwin merge --ff-only FETCH_HEAD || exit 1
+    else
+      echo 'Keeping /etc/nix-darwin as is: it has commits that are not on origin/master.'
+    fi
   fi
 fi
 '@
