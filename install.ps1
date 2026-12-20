@@ -92,15 +92,15 @@ owner=$(stat -c %U /etc/nixos 2>/dev/null || echo root)
 git() { runuser -u "$owner" -- env HOME="$(getent passwd "$owner" | cut -d: -f6)" nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git -c git "$@"; }
 if [ -d /etc/nixos/.git ]; then
   case "$(git -C /etc/nixos remote get-url origin)" in
-    */epiccoolguy/autonix|*/epiccoolguy/autonix.git) ;;
+    *[/:]epiccoolguy/autonix|*[/:]epiccoolguy/autonix.git) ;;
     *) echo '/etc/nixos is a checkout of another repo; move it aside and run this again.'; exit 1 ;;
   esac
   # Worktrees record absolute paths, and those inside the checkout moved with it. Every run
   # repairs them all, so an interrupted move is finished by the next one.
   set --
-  for w in $(git -C /etc/nixos worktree list --porcelain | sed -n 's|^worktree /etc/nix-darwin/|worktree /etc/nixos/|; s|^worktree ||p' | tail -n +2); do
+  while IFS= read -r w; do
     [ -d "$w" ] && set -- "$@" "$w"
-  done
+  done < <(git -C /etc/nixos worktree list --porcelain | sed -n 's|^worktree /etc/nix-darwin/|worktree /etc/nixos/|; s|^worktree ||p' | tail -n +2)
   [ $# -eq 0 ] || git -C /etc/nixos worktree repair "$@" || exit 1
 fi
 if [ ! -d /etc/nixos/.git ]; then
