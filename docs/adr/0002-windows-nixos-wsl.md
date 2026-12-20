@@ -1,6 +1,6 @@
 # 0002. Windows desktop as a NixOS-WSL host
 
-Status: proposed (prototype pending on the desktop)
+Status: accepted (prototype verified in #276)
 
 ## Context
 
