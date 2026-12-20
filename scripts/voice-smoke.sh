@@ -4,11 +4,16 @@ set -euo pipefail
 tts_url="${VOICE_TTS_URL:-http://127.0.0.1:8890/v1}"
 stt_url="${VOICE_STT_URL:-http://127.0.0.1:2022/v1}"
 stt_model="${VOICE_STT_MODEL:-whisper-1}"
-timeout="${VOICE_TIMEOUT:-300}"
+tts_timeout="${VOICE_TTS_TIMEOUT:-900}"
+stt_timeout="${VOICE_STT_TIMEOUT:-60}"
 phrase="Run the tests and summarize the failures."
 
 if ! curl -fsS --max-time 5 "${tts_url}/models" >/dev/null; then
   echo "FAIL: TTS service did not answer ${tts_url}/models within 5s" >&2
+  exit 1
+fi
+if ! curl -fsS --max-time 5 "${stt_url%/v1}/health" >/dev/null; then
+  echo "FAIL: STT service did not answer ${stt_url%/v1}/health within 5s" >&2
   exit 1
 fi
 
@@ -20,7 +25,7 @@ stt_json="${tmpdir}/stt.json"
 tts_payload=$(jq -nc --arg input "$phrase" \
   '{model: "mlx-community/Kokoro-82M-bf16", input: $input, voice: "af_heart", response_format: "wav"}')
 
-if ! tts_s=$(curl -fsS --max-time "$timeout" \
+if ! tts_s=$(curl -fsS --max-time "$tts_timeout" \
   -H 'Content-Type: application/json' \
   -d "$tts_payload" \
   -o "$wav" \
@@ -35,7 +40,7 @@ if [ ! -s "$wav" ]; then
   exit 1
 fi
 
-if ! stt_s=$(curl -fsS --max-time "$timeout" \
+if ! stt_s=$(curl -fsS --max-time "$stt_timeout" \
   --form-string "model=${stt_model}" \
   --form-string "response_format=json" \
   -F "file=@${wav};type=audio/wav" \
