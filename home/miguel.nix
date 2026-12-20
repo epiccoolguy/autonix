@@ -278,6 +278,11 @@
     fi
   '';
 
+  # Workaround: Claude Code's /chrome setup refuses to run in WSL ("not supported in WSL"), so
+  # Claude in Chrome can't be enabled by default there. The --chrome flag still works: it reaches
+  # the Windows Chrome through the account's browser connection (ADR 0002). Interactive shells only.
+  home.shellAliases.claude = lib.mkIf pkgs.stdenv.hostPlatform.isLinux "claude --chrome";
+
   # Daily Renovate triage (mlzw-infra decisions/0021): headless Claude runs the repo's
   # /renovate-triage skill as the mlzw-agent App with read-only cluster access. Local, not a
   # cloud routine, because verifying a deploy needs the LAN-only cluster and Argo. A missed

@@ -13,7 +13,7 @@ Findings (2026-12):
 - WSL2 is roughly 13% slower than bare metal; repositories on `/mnt/c` (9P) are 30-50x slower on small-file work, so everything lives on the distro's ext4.
 - WSL stops a distro shortly after its last process exits; memory defaults to 50% of RAM; only VHDs created after `sparseVhd=true` give space back.
 - Prebuilt vendor binaries (VS Code and Zed remote servers) need `nix-ld` on NixOS. Claude Code and Codex sandbox with bubblewrap, which works in WSL2.
-- Claude in Chrome works from WSL: a session there drives the Windows Chrome, and with mirrored networking that Chrome reaches WSL's `localhost` servers.
+- Claude in Chrome works from WSL: a session there drives the Windows Chrome, and with mirrored networking that Chrome reaches WSL's `localhost` servers. Only when started with `claude --chrome`: the `/chrome` setup refuses WSL, so it can't be enabled by default.
 - numtide/llm-agents.nix packages claude-code, codex, antigravity-cli, mistral-vibe and copilot-cli daily with a binary cache; its claude-code matched the Homebrew cask's version, ahead of nixpkgs.
 
 ## Decision
@@ -38,7 +38,7 @@ Findings (2026-12):
 
 ## Consequences
 
-- Browser checks on the desktop run in its own Windows Chrome through Claude in Chrome, against dev servers on `localhost`; dev servers bind to `localhost`.
+- Browser checks on the desktop run in its own Windows Chrome through Claude in Chrome, against dev servers on `localhost`; dev servers bind to `localhost`. As a workaround for `/chrome` refusing WSL, interactive shells on the desktop alias `claude` to `claude --chrome`.
 - The Hyper-V firewall admits only ssh (TCP 22) from private ranges; dev servers and docker-published ports (databases, the kind API) are not reachable from the LAN or VPN, even when bound to all interfaces. Anything else that must be reachable gets its own narrow rule in `install.ps1`.
 - mDNS also answers `Miguels-Desktop.local` with the PC's global IPv6 addresses, which the firewall does not admit (the prefix is ISP-assigned), so ssh clients use IPv4 for this host (`AddressFamily inet` on the Mac).
 - The 1Password CLI (`op.exe`, used by `op` and `mlzw-admin` in WSL) is installed by hand from a non-admin PowerShell: it is a per-user winget package, and the elevated bootstrap fails on it with `APPINSTALLER_CLI_ERROR_ADMIN_CONTEXT_ACTION_PROHIBITED`. The 1Password app's Settings > Developer > "Integrate with 1Password CLI" is also turned on by hand; until then `op` finds no account. So is "Use the SSH agent" there: a user service bridges its named pipe into WSL (socat and npiperelay), so ssh to the mlzw nodes uses the 1Password SSH agent with approval per use, as on the Mac. Its approval prompt shows on the desktop's screen, also for `op` run over ssh.
