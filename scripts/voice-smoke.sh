@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-base_url="${VOICE_BASE_URL:-http://127.0.0.1:8890/v1}"
-base_url="${base_url%/}"
-stt_model="${VOICE_STT_MODEL:-mlx-community/parakeet-tdt-0.6b-v3}"
-timeout="${VOICE_TIMEOUT:-600}"
+tts_url="${VOICE_TTS_URL:-http://127.0.0.1:8890/v1}"
+stt_url="${VOICE_STT_URL:-http://127.0.0.1:2022/v1}"
+stt_model="${VOICE_STT_MODEL:-whisper-1}"
+timeout="${VOICE_TIMEOUT:-300}"
 phrase="Run the tests and summarize the failures."
 
-if ! curl -fsS --max-time 5 "${base_url}/models" >/dev/null; then
-  echo "FAIL: speech service did not answer ${base_url}/models within 5s" >&2
+if ! curl -fsS --max-time 5 "${tts_url}/models" >/dev/null; then
+  echo "FAIL: TTS service did not answer ${tts_url}/models within 5s" >&2
   exit 1
 fi
 
@@ -25,8 +25,8 @@ if ! tts_s=$(curl -fsS --max-time "$timeout" \
   -d "$tts_payload" \
   -o "$wav" \
   -w '%{time_total}' \
-  "${base_url}/audio/speech"); then
-  echo "FAIL: TTS request to ${base_url}/audio/speech failed" >&2
+  "${tts_url}/audio/speech"); then
+  echo "FAIL: TTS request to ${tts_url}/audio/speech failed" >&2
   exit 1
 fi
 
@@ -41,8 +41,8 @@ if ! stt_s=$(curl -fsS --max-time "$timeout" \
   -F "file=@${wav};type=audio/wav" \
   -o "$stt_json" \
   -w '%{time_total}' \
-  "${base_url}/audio/transcriptions"); then
-  echo "FAIL: STT request to ${base_url}/audio/transcriptions failed" >&2
+  "${stt_url}/audio/transcriptions"); then
+  echo "FAIL: STT request to ${stt_url}/audio/transcriptions failed" >&2
   exit 1
 fi
 
