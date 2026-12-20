@@ -71,7 +71,9 @@ if (-not $DistroExists) {
 }
 
 function Invoke-Nixos([string]$Script, [string]$User = 'root') {
-    wsl.exe -d $Distro -u $User --exec /run/current-system/sw/bin/bash -lc $Script
+    # Base64, because Windows PowerShell 5.1 mangles embedded double quotes in native arguments.
+    $Encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Script -replace "`r", '')))
+    wsl.exe -d $Distro -u $User --exec /run/current-system/sw/bin/bash -lc "source <(echo $Encoded | base64 -d)"
     if ($LASTEXITCODE) { throw "NixOS command failed: $Script" }
 }
 
@@ -84,10 +86,14 @@ owner=$(stat -c %U /etc/nix-darwin 2>/dev/null || echo root)
 git() { runuser -u "$owner" -- env HOME="$(getent passwd "$owner" | cut -d: -f6)" nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git -c git "$@"; }
 if [ ! -d /etc/nix-darwin/.git ]; then
   git clone https://github.com/epiccoolguy/autonix /etc/nix-darwin
-elif [ "$(git -C /etc/nix-darwin branch --show-current)" = master ]; then
-  git -C /etc/nix-darwin pull --ff-only origin master || echo 'Keeping /etc/nix-darwin as is: it does not fast-forward to origin/master.'
 else
-  echo 'Keeping /etc/nix-darwin as is: it is not on master.'
+  branch=$(git -C /etc/nix-darwin branch --show-current) || exit 1
+  if [ "$branch" != master ]; then
+    echo "Keeping /etc/nix-darwin as is: it is on '$branch', not master."
+  else
+    git -C /etc/nix-darwin fetch origin master || exit 1
+    git -C /etc/nix-darwin merge --ff-only origin/master || echo 'Keeping /etc/nix-darwin as is: it does not fast-forward to origin/master.'
+  fi
 fi
 '@
 # NixOS-WSL changes the default user with `boot` and a restart, not `switch`.
