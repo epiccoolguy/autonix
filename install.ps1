@@ -52,7 +52,7 @@ winget configure --file $WingetConfig --accept-configuration-agreements --disabl
 if ($LASTEXITCODE) { throw 'WinGet configuration failed; run the same command again.' }
 
 $WslConfig = Join-Path $env:USERPROFILE '.wslconfig'
-# Half the RAM and logical processors, so the other half stays with Windows (games) under load.
+# Half the RAM and logical processors, so Windows stays responsive while NixOS works.
 $Computer = Get-CimInstance Win32_ComputerSystem
 $MemoryGb = [math]::Floor($Computer.TotalPhysicalMemory * 0.5 / 1GB)
 $Processors = [math]::Floor($Computer.NumberOfLogicalProcessors / 2)

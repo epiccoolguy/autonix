@@ -11,7 +11,7 @@ Findings (2026-12):
 - No nix-darwin equivalent manages the Windows host itself; native Nix on Windows is experimental. WinGet Configuration is the closest declarative tool for the Windows side.
 - NixOS-WSL (2611.7.3) runs NixOS with native systemd under WSL2, so system services, users and sysctls come from the flake. Debian or Ubuntu plus Nix would manage only the user environment.
 - WSL2 is roughly 13% slower than bare metal; repositories on `/mnt/c` (9P) are 30-50x slower on small-file work, so everything lives on the distro's ext4.
-- WSL stops a distro shortly after its last process exits; memory defaults to 50% of RAM; only VHDs created after `sparseVhd=true` give space back.
+- WSL stops a distro shortly after its last process exits; memory defaults to 50% of RAM; only VHDs created after `sparseVhd=true` give space back. `/` mounts with `discard`, so deleted files free space on C: at once; `fstrim.timer` never runs, because systemd counts WSL as a container.
 - Prebuilt vendor binaries (VS Code and Zed remote servers) need `nix-ld` on NixOS. Claude Code and Codex sandbox with bubblewrap, which works in WSL2.
 - Claude in Chrome works from WSL: a session there drives the Windows Chrome, and with mirrored networking that Chrome reaches WSL's `localhost` servers. Only when started with `claude --chrome`: the `/chrome` setup refuses WSL, so it can't be enabled by default.
 - numtide/llm-agents.nix packages claude-code, codex, antigravity-cli, mistral-vibe and copilot-cli daily with a binary cache; its claude-code matched the Homebrew cask's version, ahead of nixpkgs.
