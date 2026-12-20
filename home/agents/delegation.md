@@ -61,6 +61,7 @@ Before opening or updating any PR, after your own review:
    bash ~/.claude/plugins/marketplaces/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh review --background --base origin/<default branch>
    bash ~/.claude/plugins/marketplaces/gemini-plugin-cc/plugins/gemini/scripts/agy-run.sh review --background --base origin/<default branch>
    ```
+   Run each as its own background command: it reports when it ends, so never chain them or wait on one with a polling loop (`pgrep`, `sleep`).
    The Mistral and Gemini scripts come from the plugin marketplaces, not nix; if a path is gone, find `vibe-run.sh` or `agy-run.sh` under `~/.claude/plugins`.
 2. For risky changes (GitOps, auth, secrets, data migrations), also run `adversarial-review` on all three: Codex with the same flags plus a sentence on what to challenge, Mistral and Gemini with `--background --base` and that sentence as one quoted argument.
 3. Fix valid findings and rerun the checks. For each dismissed finding, say why in the PR description; a dismissed P0 or P1 also goes in your final report to the user.
