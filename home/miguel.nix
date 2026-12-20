@@ -220,10 +220,8 @@
     Unit.Description = "Claude Code Remote Control";
     Service = {
       WorkingDirectory = "/etc/nix-darwin";
-      ExecStart = "/run/current-system/sw/bin/claude remote-control --name Miguels-Desktop --spawn worktree --no-create-session-in-dir";
-      Environment = [
-        "PATH=${config.home.homeDirectory}/.local/bin:/run/wrappers/bin:/etc/profiles/per-user/miguel/bin:/run/current-system/sw/bin"
-      ];
+      # A login shell gives sessions the same PATH and session variables as a terminal.
+      ExecStart = "${lib.getExe pkgs.zsh} -lc 'exec claude remote-control --name Miguels-Desktop --spawn worktree --no-create-session-in-dir'";
       Restart = "always";
       RestartSec = 30;
     };
