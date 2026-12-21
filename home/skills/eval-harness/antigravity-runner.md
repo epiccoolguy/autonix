@@ -3,8 +3,8 @@ Parameters are given at the end of this message: SKILL (the skill under test; `<
 Run a small A/B evaluation of the shared `<SKILL>` skill on the Antigravity CLI (`agy`). Only run it; do not open, judge, or grade any eval run's diff or output (setup and smoke diagnostics are fine, see the hard rules).
 
 ## Context
-- The skill is deployed at ~/.agents/skills/<SKILL>/ and ~/.claude/skills/<SKILL>/ (SKILL.md and reference/; symlinks into /nix/store). ~/.gemini/GEMINI.md imports the shared global ~/AGENTS.md, which tells agents when to read the skill.
-- Where agy discovers skills natively is unverified (Gemini CLI uses ~/.gemini/skills and the ~/.agents/skills alias). Find out for the installed version before anything else.
+- The skill is deployed at `~/.gemini/config/skills/<SKILL>/` (plus `~/.agents/skills/<SKILL>/` and `~/.claude/skills/<SKILL>/`; symlinks into `/nix/store`). Antigravity loads global `~/.gemini/config/AGENTS.md` and `~/.gemini/config/GEMINI.md` cumulatively.
+- `agy` discovers global skills natively in `~/.gemini/config/skills/` (not `~/.agents/skills/` or `~/.claude/skills/`).
 - This run answers two questions: does agy load the skill, and does the skill change the design on top of the AGENTS.md core? Use agy's default coding model (`agy models` lists them) and record it.
 
 ## Inputs

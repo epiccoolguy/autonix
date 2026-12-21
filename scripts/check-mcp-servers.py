@@ -2,7 +2,7 @@
 """Fail when the MCP server lists of the agent clients drift apart.
 
 Compares the servers declared for Vibe (home/vibe/config.toml), Codex
-(home/codex/config.toml), agy (home/antigravity/mcp_config.json) and Claude
+(home/codex/config.toml), agy (antigravityMcpBase in home/miguel.nix) and Claude
 Code (programs.claude-code.mcpServers in home/common.nix). Claude-only
 servers (home/miguel.nix) are deliberately out of scope. Runs as a flake check
 (checks.*.mcp-servers); standalone usage:
@@ -10,7 +10,6 @@ servers (home/miguel.nix) are deliberately out of scope. Runs as a flake check
     python3 scripts/check-mcp-servers.py [repo-root]   # default: the checkout holding scripts/
 """
 
-import json
 import re
 import sys
 from pathlib import Path
@@ -34,8 +33,13 @@ def codex_servers(root: Path) -> set[str]:
 
 
 def agy_servers(root: Path) -> set[str]:
-    config = json.loads((root / "home/antigravity/mcp_config.json").read_text())
-    return set(config["mcpServers"])
+    text = (root / "home/miguel.nix").read_text()
+    block = re.search(
+        r"antigravityMcpBase = .*?^    mcpServers = \{\n(.*?)^    \};",
+        text,
+        re.S | re.M,
+    )
+    return set(re.findall(r"^      (\w+) = \{", block.group(1), re.M))
 
 
 def claude_servers(root: Path) -> set[str]:

@@ -5,6 +5,88 @@
   inputs,
   ...
 }:
+let
+  profileBin = "/etc/profiles/per-user/${config.home.username}/bin";
+  mcpPath =
+    "${profileBin}:${config.xdg.dataHome}/pnpm/bin"
+    + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ":/run/current-system/sw/bin"
+    + ":/usr/bin:/bin";
+  # Same MCP servers as Claude Code (home/common.nix), Codex and Vibe; absolute commands
+  # and explicit PATH so the Antigravity desktop app and VS Code extension start them
+  # without a login shell.
+  antigravityMcpBase = (pkgs.formats.json { }).generate "antigravity-mcp-base.json" {
+    mcpServers = {
+      github = {
+        serverUrl = "https://api.githubcopilot.com/mcp";
+      };
+      kubernetes = {
+        command = "${profileBin}/pnpx";
+        args = [
+          "kubernetes-mcp-server@latest"
+          "--config"
+          "${config.xdg.configHome}/kubernetes-mcp-server/config.toml"
+        ];
+        env.PATH = mcpPath;
+      };
+      argocd = {
+        command = "${profileBin}/argocd-mcp";
+        env = {
+          PATH = mcpPath;
+          ARGOCD_BASE_URL = "https://argocd.mlzw.dev";
+        };
+      };
+      grafana = {
+        command = "${profileBin}/uvx";
+        args = [
+          "mcp-grafana"
+          "-t"
+          "stdio"
+          "--disable-write"
+        ];
+        env = {
+          PATH = mcpPath;
+          GRAFANA_URL = "https://grafana.mlzw.dev";
+          GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "${config.xdg.configHome}/mcp/grafana-agent-ops-token";
+        };
+      };
+    };
+  };
+  renderAntigravityMcp = pkgs.writeText "render-antigravity-mcp.py" ''
+    import json
+    import os
+    import sys
+    import tempfile
+
+    base_path, env_path, target_path = sys.argv[1:4]
+    with open(base_path, encoding="utf-8") as f:
+        data = json.load(f)
+
+    pat = ""
+    if os.path.isfile(env_path):
+        with open(env_path, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("GITHUB_PAT="):
+                    pat = line.split("=", 1)[1].rstrip("\r\n")
+                    break
+
+    if pat and "github" in data.get("mcpServers", {}):
+        data["mcpServers"]["github"]["headers"] = {"Authorization": f"Bearer {pat}"}
+
+    target_dir = os.path.dirname(target_path)
+    os.makedirs(target_dir, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix=".mcp_config.", suffix=".tmp", dir=target_dir)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+        os.replace(tmp_path, target_path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
+  '';
+in
 {
   imports = [ ./common.nix ];
 
@@ -192,7 +274,7 @@
   # into allowlist. Vibe rewrites config.toml in its own format and drops comments, so
   # the file is kept in that format with its notes here: its MCP servers match Claude
   # Code (home/common.nix), Codex (home/codex/config.toml) and agy
-  # (home/antigravity/mcp_config.json), enforced by the mcp-servers flake check
+  # (antigravityMcpBase above), enforced by the mcp-servers flake check
   # (scripts/check-mcp-servers.py), with absolute commands and an explicit PATH since
   # the Vibe app starts without a login shell; github authenticates only when Vibe
   # starts from a shell that exported GITHUB_PAT from ~/.env; thinking matches Codex's
@@ -203,7 +285,31 @@
       source = config.lib.file.mkOutOfStoreSymlink "${config.lib.autonix.repo}/home/vibe/config.toml";
       force = true;
     };
-  };
+
+    # Antigravity loads global AGENTS.md and GEMINI.md cumulatively and deduplicates by
+    # resolved path; linking ~/.gemini/{AGENTS,GEMINI}.md to ~/.gemini/config/ covers both
+    # CLI/App and IDE/extensions. Global skills are discovered only in ~/.gemini/config/skills.
+    ".gemini/config/AGENTS.md".source = ./AGENTS.md;
+    ".gemini/AGENTS.md".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.gemini/config/AGENTS.md";
+    ".gemini/config/GEMINI.md".source = ./antigravity/GEMINI.md;
+    ".gemini/GEMINI.md".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.gemini/config/GEMINI.md";
+    ".gemini/antigravity-cli/settings.json" = {
+      source = config.lib.file.mkOutOfStoreSymlink "${config.lib.autonix.repo}/home/antigravity/settings.json";
+      force = true;
+    };
+  }
+  // lib.mapAttrs' (
+    name: source: lib.nameValuePair ".gemini/config/skills/${name}" { inherit source; }
+  ) config.lib.autonix.skills;
+
+  # Antigravity has no headersHelper or env expansion for remote MCP headers, so inject
+  # GITHUB_PAT from ~/.env into the generated base config at activation time (mode 0600,
+  # atomic replace). Re-run `switch` after rotating GITHUB_PAT.
+  home.activation.antigravityMcp = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ${pkgs.python3}/bin/python3 ${renderAntigravityMcp} ${antigravityMcpBase} "$HOME/.env" "$HOME/.gemini/config/mcp_config.json"
+  '';
 
   # miguel-only like the codex cask it drives.
   programs.claude-code.plugins.codex = "${inputs.codex-plugin-cc}/plugins/codex";
