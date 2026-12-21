@@ -35,6 +35,8 @@ pgrep -u 'root' --full x
 pgrep -d "a\"b" -f worker
 sh -c "pgrep -u \"root\" -f myapp"
 pgrep -P $(cat pid) -f myapp
+pgrep -P $(cat $(pid)) -f myapp
+pgrep -P $((1+2)) -f myapp
 pgrep -l -format
 EOF
 check 2 $'# Gemini\'s review\nwhile pgrep -f \'agy-run.sh\'; do sleep 5; done'
