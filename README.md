@@ -45,19 +45,20 @@ The repository also runs a daily GitHub Action that refreshes `flake.lock`, skip
 
 ## Agent settings
 
-On personal hosts, commit model defaults in the flake. Each `switch` merges them into writable local files. Selecting another model in a client changes only that machine until the next `switch`. To keep the change across rebuilds, edit the corresponding tracked setting.
+Commit agent settings and model defaults in the flake. Each `switch` merges them into writable local files, so clients never write into the checkout. Claude runs on every host; the others only on personal hosts. Selecting another model in a client changes only that machine until the next `switch`. To keep the change across rebuilds, edit the corresponding tracked setting.
 
 | Client | Tracked setting | Local file |
 | --- | --- | --- |
 | Codex | `programs.codex.settings.model` and `model_reasoning_effort` in `home/miguel.nix` | `~/.codex/config.toml` |
 | Antigravity | `model` in `home/antigravity/settings.json` | `~/.gemini/antigravity-cli/settings.json` |
 | Vibe | `active_model` in `home/vibe/config.toml` | `~/.vibe/config.toml` |
+| Claude | `home/claude/settings.json` | `~/.claude/settings.json` |
 
-Project trust, interactive approvals and migration history stay local. Removing a declaration can leave its last value on disk, so remove retired settings from the local file too.
+Project trust, interactive approvals and migration history stay local. Declared lists replace their local copies, except Antigravity permissions and Vibe migration history, which keep local additions. Removing a declaration can leave its last value on disk, so remove retired settings from the local file too.
 
 Codex, Claude and Antigravity share MCP definitions in `home/common.nix`. Vibe keeps its own editable list. Curated command approvals live in `home/codex/rules/autonix.rules`. Codex saves interactive approvals in `~/.codex/rules/default.rules`. Use `git push -u -- origin HEAD` for a normal branch push.
 
-For a personal host still using the old checkout links, close the clients and migrate **before pulling** from the main checkout. The script backs up each linked file next to its link, keeps local settings and added approvals, and restores the old tracked files for the pull.
+For a host still using the old checkout links, close the clients and migrate **before pulling** from the main checkout. The script backs up each linked file next to its link, keeps local settings and added approvals, and restores the old tracked files for the pull.
 
 ```sh
 git fetch origin

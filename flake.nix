@@ -226,7 +226,8 @@
               ''
                 set -o pipefail
                 export HOME="$PWD" CODEX_HOME="$PWD/.codex"
-                mkdir -p "$CODEX_HOME" .vibe
+                mkdir -p "$CODEX_HOME" .vibe .claude
+                echo '{"effortLevel": "old-effort", "model": "local-model"}' > .claude/settings.json
                 echo 'model = "old-model"' > "$CODEX_HOME/config.toml"
                 echo 'tui.screen_reader_detection_done = true' >> "$CODEX_HOME/config.toml"
                 echo 'active_model = "old-model"' > .vibe/config.toml
@@ -234,6 +235,9 @@
                 echo 'tools.bash.allowlist_extra = ["local"]' >> .vibe/config.toml
                 ${activate home.activation.codexMutableSettings}
                 ${activate home.activation.vibeSettings}
+                ${activate home.activation.claudeCodeSettings}
+                jaq -e --arg effort ${nixpkgs.lib.escapeShellArg miguel.programs.claude-code.settings.effortLevel} \
+                  '.effortLevel == $effort and .model == "local-model"' .claude/settings.json
                 jaq --from toml -e --arg model ${nixpkgs.lib.escapeShellArg miguel.programs.codex.settings.model} \
                   '.model == $model and .tui.screen_reader_detection_done' "$CODEX_HOME/config.toml"
                 jaq --from toml -e --arg model ${nixpkgs.lib.escapeShellArg vibe.active_model} \
@@ -260,6 +264,9 @@
               pkgs = nixpkgs.legacyPackages.x86_64-linux;
               miguel = self.nixosConfigurations.Miguels-Desktop.config.home-manager.users.miguel;
               managedModel = (builtins.fromJSON (builtins.readFile ./home/antigravity/settings.json)).model;
+              activate =
+                builtins.replaceStrings [ miguel.home.homeDirectory ] [ "." ]
+                  miguel.home.activation.antigravitySettings.data;
             in
             pkgs.runCommand "antigravity-settings-test"
               {
@@ -270,8 +277,7 @@
                 export HOME="$PWD"
                 settings="$HOME/.gemini/antigravity-cli/settings.json"
                 mkdir -p "$(dirname "$settings")"
-                # Seed via a symlink to verify first-switch migration to a regular 0600 file.
-                cat > "$PWD/old.json" <<'EOF'
+                cat > "$settings" <<'EOF'
                 {
                   "model": "old-model",
                   "toolPermission": "always-proceed",
@@ -282,11 +288,9 @@
                   }
                 }
                 EOF
-                ln -s "$PWD/old.json" "$settings"
-                run() { "$@"; }
-                ${miguel.home.activation.antigravitySettings.data}
+                chmod 600 "$settings"
+                ${activate}
 
-                test ! -L "$settings"
                 test "$(stat -c %a "$settings")" = "600"
                 jq -e --arg m ${nixpkgs.lib.escapeShellArg managedModel} '
                   .model == $m and

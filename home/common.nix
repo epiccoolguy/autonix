@@ -654,8 +654,6 @@ in
     ".codex/AGENTS.md".source = ./AGENTS.md;
     ".copilot/copilot-instructions.md".source = ./AGENTS.md;
 
-    ".claude/settings.json".source =
-      config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/settings.json";
     ".claude/statusline.sh".source =
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/statusline.sh";
     ".claude/codex-broker-gc.sh".source =
@@ -720,6 +718,9 @@ in
   programs.claude-code = {
     enable = true;
     package = null;
+    # Claude writes /model, /config and permission changes here; keep them local to the host.
+    mutableSettings = true;
+    settings = lib.importJSON ./claude/settings.json;
     plugins = lib.genAttrs [
       "frontend-design"
       "claude-md-management"
