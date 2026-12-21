@@ -212,31 +212,39 @@
               claude = builtins.removeAttrs miguel.programs.claude-code.mcpServers [ "ovh" ];
               vibe = builtins.fromTOML (builtins.readFile ./home/vibe/config.toml);
 
-              # Run the actual Home Manager merge against a disposable home.
-              activate =
-                builtins.replaceStrings [ home.homeDirectory ] [ "." ]
-                  home.activation.codexMutableSettings.data;
+              # Run the Home Manager merges against a disposable home.
+              activate = action: builtins.replaceStrings [ home.homeDirectory ] [ "." ] action.data;
             in
             pkgs.runCommand "codex-test"
               {
                 nativeBuildInputs = [
                   llm-agents.packages.x86_64-linux.codex
                   pkgs.jq
+                  pkgs.jaq
                 ];
               }
               ''
                 set -o pipefail
                 export HOME="$PWD" CODEX_HOME="$PWD/.codex"
-                mkdir -p "$CODEX_HOME"
-                echo 'model = "local-model"' > "$CODEX_HOME/config.toml"
-                ${activate}
-                grep -q 'local-model' "$CODEX_HOME/config.toml"
+                mkdir -p "$CODEX_HOME" .vibe
+                echo 'model = "old-model"' > "$CODEX_HOME/config.toml"
+                echo 'tui.screen_reader_detection_done = true' >> "$CODEX_HOME/config.toml"
+                echo 'active_model = "old-model"' > .vibe/config.toml
+                echo 'applied_migrations = ["local-migration"]' >> .vibe/config.toml
+                echo 'tools.bash.allowlist_extra = ["local"]' >> .vibe/config.toml
+                ${activate home.activation.codexMutableSettings}
+                ${activate home.activation.vibeSettings}
+                jaq --from toml -e --arg model ${nixpkgs.lib.escapeShellArg miguel.programs.codex.settings.model} \
+                  '.model == $model and .tui.screen_reader_detection_done' "$CODEX_HOME/config.toml"
+                jaq --from toml -e --arg model ${nixpkgs.lib.escapeShellArg vibe.active_model} \
+                  '.active_model == $model and .tools.bash.allowlist_extra == ["local"]
+                    and (.applied_migrations | index("local-migration") != null)' .vibe/config.toml
                 run() { "$@"; }
                 ${home.activation.antigravityMcp.data}
                 codex mcp list --json | jq -r 'map(select(.enabled).name) | sort[]' > codex
                 jq -r '.mcpServers | keys[]' "$HOME/.gemini/config/mcp_config.json" > antigravity
                 printf '%s\n' ${nixpkgs.lib.escapeShellArgs (builtins.attrNames claude)} > claude
-                printf '%s\n' ${nixpkgs.lib.escapeShellArgs (map (s: s.name) vibe.mcp_servers)} | sort > vibe
+                jaq --from toml -r '.mcp_servers | map(.name) | sort[]' .vibe/config.toml > vibe
                 diff -u claude codex
                 diff -u claude antigravity
                 diff -u claude vibe

@@ -43,17 +43,25 @@ switch
 
 The repository also runs a daily GitHub Action that refreshes `flake.lock`, skips any source newer than 24 hours, validates the updated flake on macOS and Linux, and opens a pull request when the filtered lockfile changes.
 
-## Codex
+## Agent settings
 
-On personal hosts, `switch` merges the settings in `home/miguel.nix` into writable `~/.codex/config.toml`. Model choices, project trust and UI state stay local. Declared settings win on each switch. Removing a declaration leaves the last value on disk, so remove retired settings from the local file too.
+On personal hosts, commit model defaults in the flake. Each `switch` merges them into writable local files. Selecting another model in a client changes only that machine until the next `switch`. To keep the change across rebuilds, edit the corresponding tracked setting.
+
+| Client | Tracked setting | Local file |
+| --- | --- | --- |
+| Codex | `programs.codex.settings.model` and `model_reasoning_effort` in `home/miguel.nix` | `~/.codex/config.toml` |
+| Antigravity | `model` in `home/antigravity/settings.json` | `~/.gemini/antigravity-cli/settings.json` |
+| Vibe | `active_model` in `home/vibe/config.toml` | `~/.vibe/config.toml` |
+
+Project trust, interactive approvals and migration history stay local. Removing a declaration can leave its last value on disk, so remove retired settings from the local file too.
 
 Codex, Claude and Antigravity share MCP definitions in `home/common.nix`. Vibe keeps its own editable list. Curated command approvals live in `home/codex/rules/autonix.rules`. Codex saves interactive approvals in `~/.codex/rules/default.rules`. Use `git push -u -- origin HEAD` for a normal branch push.
 
-For a personal host still using the old checkout links, close Codex and migrate **before pulling** from the main checkout. The script backs up both files next to their links, keeps local settings and added approvals, and restores the old tracked files for the pull.
+For a personal host still using the old checkout links, close the clients and migrate **before pulling** from the main checkout. The script backs up each linked file next to its link, keeps local settings and added approvals, and restores the old tracked files for the pull.
 
 ```sh
 git fetch origin
-git show origin/master:scripts/migrate-codex.sh | bash
+git show origin/master:scripts/migrate-agent-settings.sh | bash
 git pull --ff-only
 switch
 ```

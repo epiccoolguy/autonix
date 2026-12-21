@@ -273,12 +273,14 @@ in
 
   programs.git.settings.user.email = "miguel@loafoe.dev";
 
-  # Keep project trust, model choices and interactive approvals local to each machine.
+  # Keep project trust and interactive approvals local to each machine.
   programs.codex = {
     enable = true;
     package = null;
     mutableSettings = true;
     settings = {
+      model = "gpt-6.3-astra";
+      model_reasoning_effort = "high";
       service_tier = "default";
       mcp_servers = desktopMcpServers // {
         github = {
@@ -290,20 +292,24 @@ in
     rules.autonix = ./codex/rules/autonix.rules;
   };
 
-  # Mistral Vibe (brew formula in darwin/miguel.nix). Skills are shared via
-  # ~/.agents/skills, which Vibe also reads. Per-file links keep runtime state (logs,
-  # caches, trusted_folders.toml) user-owned; secrets stay in ~/.vibe/.env, never here.
-  # config.toml links to the checkout, so /config edits in Vibe land in this repo.
-  # Revert ephemeral allowlist_extra and active_model changes before committing.
-  # Promote recurring commands to allowlist. The mcp-servers check catches list drift.
-  # Vibe rewrites its config without comments. Keep its MCP list in sync with
-  # home/common.nix and its desktop PATH with Codex. GitHub needs GITHUB_PAT in the shell.
+  # Vibe writes session approvals and migration history alongside its settings.
+  home.activation.vibeSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (
+    lib.hm.generators.mkImpureConfigMerger {
+      inherit pkgs;
+      format = "toml";
+      empty = "{}";
+      path = "${config.home.homeDirectory}/.vibe/config.toml";
+      staticSettings = ./vibe/config.toml;
+      mode = "600";
+      jqOperation = ''
+        ($dynamic * $static)
+        | .applied_migrations = (($dynamic.applied_migrations // []) + $static.applied_migrations | unique)
+      '';
+    }
+  );
+
   home.file = {
     ".vibe/AGENTS.md".source = ./AGENTS.md;
-    ".vibe/config.toml" = {
-      source = config.lib.file.mkOutOfStoreSymlink "${config.lib.autonix.repo}/home/vibe/config.toml";
-      force = true;
-    };
 
     # Antigravity loads global AGENTS.md and GEMINI.md cumulatively and deduplicates by
     # resolved path; linking ~/.gemini/{AGENTS,GEMINI}.md to ~/.gemini/config/ covers both
