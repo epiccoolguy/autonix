@@ -271,8 +271,6 @@ in
   );
 
   home.file = {
-    ".codex/AGENTS.md".text = lib.mkAfter (builtins.readFile ./codex/AGENTS.md);
-    ".codex/claude-review.sh".source = ./codex/claude-review.sh;
     ".vibe/AGENTS.md".source = ./AGENTS.md;
 
     # Antigravity loads global AGENTS.md and GEMINI.md cumulatively and deduplicates by
@@ -284,6 +282,9 @@ in
     ".gemini/config/GEMINI.md".source = ./antigravity/GEMINI.md;
     ".gemini/GEMINI.md".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.gemini/config/GEMINI.md";
+
+    ".codex/AGENTS.md".text = lib.mkAfter (builtins.readFile ./codex/AGENTS.md);
+    ".codex/claude-review.sh".source = ./codex/claude-review.sh;
   }
   // lib.mapAttrs' (
     name: source: lib.nameValuePair ".gemini/config/skills/${name}" { inherit source; }
