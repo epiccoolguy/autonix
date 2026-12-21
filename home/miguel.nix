@@ -6,49 +6,19 @@
   ...
 }:
 let
-  profileBin = "/etc/profiles/per-user/${config.home.username}/bin";
+  inherit (config.lib.autonix) githubMcpUrl stdioMcpServers;
+  profileBin = "${config.home.profileDirectory}/bin";
+  # Desktop clients launch MCP servers without a login shell.
   mcpPath =
-    "${profileBin}:${config.xdg.dataHome}/pnpm/bin"
+    "${profileBin}:${config.home.sessionVariables.PNPM_HOME}/bin"
     + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ":/run/current-system/sw/bin"
     + ":/usr/bin:/bin";
-  # Same MCP servers as Claude Code (home/common.nix), Codex and Vibe; absolute commands
-  # and explicit PATH so the Antigravity desktop app and VS Code extension start them
-  # without a login shell.
+  desktopMcpServers = lib.mapAttrs (
+    _: server: lib.recursiveUpdate server { env.PATH = mcpPath; }
+  ) stdioMcpServers;
   antigravityMcpBase = (pkgs.formats.json { }).generate "antigravity-mcp-base.json" {
-    mcpServers = {
-      github = {
-        serverUrl = "https://api.githubcopilot.com/mcp";
-      };
-      kubernetes = {
-        command = "${profileBin}/pnpx";
-        args = [
-          "kubernetes-mcp-server@latest"
-          "--config"
-          "${config.xdg.configHome}/kubernetes-mcp-server/config.toml"
-        ];
-        env.PATH = mcpPath;
-      };
-      argocd = {
-        command = "${profileBin}/argocd-mcp";
-        env = {
-          PATH = mcpPath;
-          ARGOCD_BASE_URL = "https://argocd.mlzw.dev";
-        };
-      };
-      grafana = {
-        command = "${profileBin}/uvx";
-        args = [
-          "mcp-grafana"
-          "-t"
-          "stdio"
-          "--disable-write"
-        ];
-        env = {
-          PATH = mcpPath;
-          GRAFANA_URL = "https://grafana.mlzw.dev";
-          GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "${config.xdg.configHome}/mcp/grafana-agent-ops-token";
-        };
-      };
+    mcpServers = desktopMcpServers // {
+      github.serverUrl = githubMcpUrl;
     };
   };
   renderAntigravityMcp = pkgs.writeText "render-antigravity-mcp.py" ''
@@ -264,21 +234,31 @@ in
 
   programs.git.settings.user.email = "miguel@loafoe.dev";
 
-  # Mistral Vibe (brew formula in darwin/miguel.nix), same pattern as Codex: global
-  # instructions plus config from this repo. Skills are already shared via
+  # Keep project trust, model choices and interactive approvals local to each machine.
+  programs.codex = {
+    enable = true;
+    package = null;
+    mutableSettings = true;
+    settings = {
+      service_tier = "default";
+      mcp_servers = desktopMcpServers // {
+        github = {
+          url = githubMcpUrl;
+          http_headers_helper = "${profileBin}/github-mcp-headers";
+        };
+      };
+    };
+    rules.autonix = ./codex/rules/autonix.rules;
+  };
+
+  # Mistral Vibe (brew formula in darwin/miguel.nix). Skills are shared via
   # ~/.agents/skills, which Vibe also reads. Per-file links keep runtime state (logs,
   # caches, trusted_folders.toml) user-owned; secrets stay in ~/.vibe/.env, never here.
   # config.toml links to the checkout, so /config edits in Vibe land in this repo.
-  # Session state lands there uncommitted too: revert allowlist_extra ("Always allow")
-  # and active_model (/model) hunks before committing, and promote recurring commands
-  # into allowlist. Vibe rewrites config.toml in its own format and drops comments, so
-  # the file is kept in that format with its notes here: its MCP servers match Claude
-  # Code (home/common.nix), Codex (home/codex/config.toml) and agy
-  # (antigravityMcpBase above), enforced by the mcp-servers flake check
-  # (scripts/check-mcp-servers.py), with absolute commands and an explicit PATH since
-  # the Vibe app starts without a login shell; github authenticates only when Vibe
-  # starts from a shell that exported GITHUB_PAT from ~/.env; thinking matches Codex's
-  # model_reasoning_effort (home/codex/config.toml).
+  # Revert ephemeral allowlist_extra and active_model changes before committing.
+  # Promote recurring commands to allowlist. The mcp-servers check catches list drift.
+  # Vibe rewrites its config without comments. Keep its MCP list in sync with
+  # home/common.nix and its desktop PATH with Codex. GitHub needs GITHUB_PAT in the shell.
   home.file = {
     ".vibe/AGENTS.md".source = ./AGENTS.md;
     ".vibe/config.toml" = {

@@ -204,12 +204,52 @@
       checks.x86_64-linux =
         nixpkgs.lib.mapAttrs (_: host: host.config.system.build.toplevel) self.nixosConfigurations
         // {
+          mcp-servers =
+            let
+              pkgs = nixpkgs.legacyPackages.x86_64-linux;
+              miguel = self.nixosConfigurations.Miguels-Desktop.config.home-manager.users.miguel;
+              inherit (miguel) home;
+              claude = builtins.removeAttrs miguel.programs.claude-code.mcpServers [ "ovh" ];
+              vibe = builtins.fromTOML (builtins.readFile ./home/vibe/config.toml);
+
+              # Run the actual Home Manager merge against a disposable home.
+              activate =
+                builtins.replaceStrings [ home.homeDirectory ] [ "." ]
+                  home.activation.codexMutableSettings.data;
+            in
+            pkgs.runCommand "codex-test"
+              {
+                nativeBuildInputs = [
+                  llm-agents.packages.x86_64-linux.codex
+                  pkgs.jq
+                ];
+              }
+              ''
+                set -o pipefail
+                export HOME="$PWD" CODEX_HOME="$PWD/.codex"
+                mkdir -p "$CODEX_HOME"
+                echo 'model = "local-model"' > "$CODEX_HOME/config.toml"
+                ${activate}
+                grep -q 'local-model' "$CODEX_HOME/config.toml"
+                run() { "$@"; }
+                ${home.activation.antigravityMcp.data}
+                codex mcp list --json | jq -r 'map(select(.enabled).name) | sort[]' > codex
+                jq -r '.mcpServers | keys[]' "$HOME/.gemini/config/mcp_config.json" > antigravity
+                printf '%s\n' ${nixpkgs.lib.escapeShellArgs (builtins.attrNames claude)} > claude
+                printf '%s\n' ${nixpkgs.lib.escapeShellArgs (map (s: s.name) vibe.mcp_servers)} | sort > vibe
+                diff -u claude codex
+                diff -u claude antigravity
+                diff -u claude vibe
+
+                rules=${home.file.".codex/rules/autonix.rules".source}
+                codex execpolicy check -r "$rules" -- git push -u -- origin HEAD | jq -e '.decision == "allow"'
+                codex execpolicy check -r "$rules" -- git push --force origin HEAD | jq -e '.decision != "allow"'
+                codex execpolicy check -r "$rules" -- git push origin HEAD -f | jq -e '.decision != "allow"'
+                touch "$out"
+              '';
           block-pgrep-full = nixpkgs.legacyPackages.x86_64-linux.runCommand "block-pgrep-full-test" {
             nativeBuildInputs = [ nixpkgs.legacyPackages.x86_64-linux.jq ];
           } "bash ${./home/claude}/block-pgrep-full.test.sh && touch $out";
-          mcp-servers = nixpkgs.legacyPackages.x86_64-linux.runCommand "check-mcp-servers" {
-            nativeBuildInputs = [ nixpkgs.legacyPackages.x86_64-linux.python3 ];
-          } "python3 ${./scripts/check-mcp-servers.py} ${./.} && touch $out";
         };
 
       formatter.aarch64-darwin = nixpkgs.legacyPackages.aarch64-darwin.nixfmt;

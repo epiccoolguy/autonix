@@ -43,6 +43,21 @@ switch
 
 The repository also runs a daily GitHub Action that refreshes `flake.lock`, skips any source newer than 24 hours, validates the updated flake on macOS and Linux, and opens a pull request when the filtered lockfile changes.
 
+## Codex
+
+On personal hosts, `switch` merges the settings in `home/miguel.nix` into writable `~/.codex/config.toml`. Model choices, project trust and UI state stay local. Declared settings win on each switch. Removing a declaration leaves the last value on disk, so remove retired settings from the local file too.
+
+Codex, Claude and Antigravity share MCP definitions in `home/common.nix`. Vibe keeps its own editable list. Curated command approvals live in `home/codex/rules/autonix.rules`. Codex saves interactive approvals in `~/.codex/rules/default.rules`. Use `git push -u -- origin HEAD` for a normal branch push.
+
+For a personal host still using the old checkout links, close Codex and migrate **before pulling** from the main checkout. The script backs up both files next to their links, keeps local settings and added approvals, and restores the old tracked files for the pull.
+
+```sh
+git fetch origin
+git show origin/master:scripts/migrate-codex.sh | bash
+git pull --ff-only
+switch
+```
+
 ## pnpm
 
 During `switch`, Home Manager uses the nixpkgs pnpm to install a user-local pnpm 12 if the available version is below 12.16. An update failure warns without blocking activation. The user-local binary takes precedence on `PATH`; project version pins still apply.

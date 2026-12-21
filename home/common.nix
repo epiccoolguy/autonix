@@ -68,10 +68,45 @@ let
       jq -n --arg pat "$pat" '{Authorization: ("Bearer " + $pat)}'
     '';
   };
+
+  profileBin = "${config.home.profileDirectory}/bin";
+  githubMcpUrl = "https://api.githubcopilot.com/mcp";
+  stdioMcpServers = {
+    argocd = {
+      command = "${profileBin}/argocd-mcp";
+      env.ARGOCD_BASE_URL = "https://argocd.mlzw.dev";
+    };
+    kubernetes = {
+      command = "${profileBin}/pnpx";
+      args = [
+        "kubernetes-mcp-server@latest"
+        "--config"
+        "${config.xdg.configHome}/kubernetes-mcp-server/config.toml"
+      ];
+    };
+    # Official grafana/mcp-grafana for the mlzw LGTM stack. Read-only twice: the service
+    # account is Viewer and --disable-write blocks writes client-side, because Grafana is
+    # provisioned from git and an MCP write would be drift. The token file is minted by
+    # the cluster repo's scripts/build-grafana-agent-token.sh. uvx resolves through the
+    # programs.uv index above.
+    grafana = {
+      command = "${profileBin}/uvx";
+      args = [
+        "mcp-grafana"
+        "-t"
+        "stdio"
+        "--disable-write"
+      ];
+      env = {
+        GRAFANA_URL = "https://grafana.mlzw.dev";
+        GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "${config.xdg.configHome}/mcp/grafana-agent-ops-token";
+      };
+    };
+  };
 in
 {
   lib.autonix = {
-    inherit repo;
+    inherit repo githubMcpUrl stdioMcpServers;
     skills = {
       simple-code = simpleCodeSkill;
       simple-architecture = simpleArchitectureSkill;
@@ -619,14 +654,6 @@ in
     ".codex/AGENTS.md".source = ./AGENTS.md;
     ".copilot/copilot-instructions.md".source = ./AGENTS.md;
 
-    ".codex/config.toml" = {
-      source = config.lib.file.mkOutOfStoreSymlink "${repo}/home/codex/config.toml";
-      force = true;
-    };
-    ".codex/rules/default.rules" = {
-      source = config.lib.file.mkOutOfStoreSymlink "${repo}/home/codex/rules/default.rules";
-      force = true;
-    };
     ".claude/settings.json".source =
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/settings.json";
     ".claude/statusline.sh".source =
@@ -700,41 +727,11 @@ in
       "security-guidance"
       "claude-code-setup"
     ] (name: "${inputs.claude-plugins-official}/plugins/${name}");
-    mcpServers = {
+    mcpServers = stdioMcpServers // {
       github = {
         type = "http";
-        url = "https://api.githubcopilot.com/mcp";
+        url = githubMcpUrl;
         headersHelper = lib.getExe githubMcpHeaders;
-      };
-      argocd = {
-        command = lib.getExe argocdMcp;
-        env.ARGOCD_BASE_URL = "https://argocd.mlzw.dev";
-      };
-      kubernetes = {
-        command = "pnpx";
-        args = [
-          "kubernetes-mcp-server@latest"
-          "--config"
-          "${config.xdg.configHome}/kubernetes-mcp-server/config.toml"
-        ];
-      };
-      # Official grafana/mcp-grafana for the mlzw LGTM stack. Read-only twice: the service
-      # account is Viewer and --disable-write blocks writes client-side, because Grafana is
-      # provisioned from git and an MCP write would be drift. The token file is minted by
-      # the cluster repo's scripts/build-grafana-agent-token.sh. uvx resolves through the
-      # programs.uv index above.
-      grafana = {
-        command = "uvx";
-        args = [
-          "mcp-grafana"
-          "-t"
-          "stdio"
-          "--disable-write"
-        ];
-        env = {
-          GRAFANA_URL = "https://grafana.mlzw.dev";
-          GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "${config.xdg.configHome}/mcp/grafana-agent-ops-token";
-        };
       };
     };
     lspServers = {
