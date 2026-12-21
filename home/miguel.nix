@@ -56,6 +56,45 @@ let
             os.unlink(tmp_path)
         raise
   '';
+  mergeAntigravitySettings = pkgs.writeText "merge-antigravity-settings.py" ''
+    import json
+    import os
+    import sys
+    import tempfile
+
+    managed_path, target_path = sys.argv[1:3]
+    with open(managed_path, encoding="utf-8") as f:
+        managed = json.load(f)
+
+    local = {}
+    if os.path.exists(target_path):
+        with open(target_path, encoding="utf-8") as f:
+            local = json.load(f)
+
+    for key, value in managed.items():
+        if key == "permissions" and isinstance(value, dict):
+            perms = dict(local.get("permissions") or {})
+            for kind, entries in value.items():
+                existing = perms.get(kind) or []
+                perms[kind] = sorted(set(existing) | set(entries))
+            local["permissions"] = perms
+        else:
+            local[key] = value
+
+    target_dir = os.path.dirname(target_path)
+    os.makedirs(target_dir, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix=".settings.", suffix=".tmp", dir=target_dir)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(local, f, indent=2, sort_keys=True)
+            f.write("\n")
+        os.replace(tmp_path, target_path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
+  '';
 in
 {
   imports = [ ./common.nix ];
@@ -275,14 +314,20 @@ in
     ".gemini/config/GEMINI.md".source = ./antigravity/GEMINI.md;
     ".gemini/GEMINI.md".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.gemini/config/GEMINI.md";
-    ".gemini/antigravity-cli/settings.json" = {
-      source = config.lib.file.mkOutOfStoreSymlink "${config.lib.autonix.repo}/home/antigravity/settings.json";
-      force = true;
-    };
   }
   // lib.mapAttrs' (
     name: source: lib.nameValuePair ".gemini/config/skills/${name}" { inherit source; }
   ) config.lib.autonix.skills;
+
+  # Merge managed Antigravity settings (model, UI preferences, baseline permissions) into a
+  # local writable settings.json so runtime changes (trustedWorkspaces, toolPermission,
+  # ad-hoc approvals) stay per-machine and never dirty the flake checkout. Running before
+  # linkGeneration also migrates an existing repo symlink into a regular file in place.
+  home.activation.antigravitySettings =
+    lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
+      ''
+        run ${pkgs.python3}/bin/python3 ${mergeAntigravitySettings} ${./antigravity/settings.json} "$HOME/.gemini/antigravity-cli/settings.json"
+      '';
 
   # Antigravity has no headersHelper or env expansion for remote MCP headers, so inject
   # GITHUB_PAT from ~/.env into the generated base config at activation time (mode 0600,
