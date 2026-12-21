@@ -114,6 +114,9 @@ in
     chmod 0644 ${lib.escapeShellArg certPath}
   '';
 
+  # `podman machine ssh` runs ssh, which Home Manager's activation PATH lacks.
+  home.extraActivationPath = [ pkgs.openssh ];
+
   home.activation.syncPodmanTrust = lib.hm.dag.entryAfter [ "exportKeychainCerts" ] ''
     set -euo pipefail
     podman='${podman}'
