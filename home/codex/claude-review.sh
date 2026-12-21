@@ -2,7 +2,7 @@
 set -euo pipefail
 
 base=${1:?usage: claude-review.sh <base> [risk to challenge]}
-diff=$(git diff --no-ext-diff "$base...HEAD")
+diff=$(git diff --no-ext-diff --end-of-options "$base...HEAD" --)
 if [[ -z "$diff" ]]; then
   echo "No committed changes against $base" >&2
   exit 1

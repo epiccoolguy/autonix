@@ -8,3 +8,11 @@ prefix_rule(pattern=["git", "push", ["-u", "--set-upstream"], "--", "origin", "H
 prefix_rule(pattern=["nix", "develop"])
 prefix_rule(pattern=["nix", "eval"])
 prefix_rule(pattern=["nix", "flake", "check"])
+
+runners = [
+    "/Users/miguel/.claude/plugins/marketplaces/gemini-plugin-cc/plugins/gemini/scripts/agy-run.sh",
+    "/Users/miguel/.claude/plugins/marketplaces/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh",
+]
+prefix_rule(pattern=["bash", "/Users/miguel/.codex/claude-review.sh"])
+prefix_rule(pattern=["bash", runners, ["review", "adversarial-review"], "--background", "--base"])
+prefix_rule(pattern=["bash", runners, "task", ["--fresh", "--resume"], ["--read-only", "--write"]])

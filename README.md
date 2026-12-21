@@ -58,6 +58,8 @@ Project trust, interactive approvals and migration history stay local. Declared 
 
 Codex, Claude and Antigravity share MCP definitions in `home/common.nix`. Vibe keeps its own editable list. Curated command approvals live in `home/codex/rules/autonix.rules`. Codex saves interactive approvals in `~/.codex/rules/default.rules`. Use `git push -u -- origin HEAD` for a normal branch push.
 
+On personal hosts, Codex appends [its delegation instructions](home/codex/AGENTS.md) to the shared rules. [The workflow](home/agents/codex-delegation.md) uses Claude Opus, Gemini and Mistral Vibe for PR reviews. Sign in to each CLI and let Claude install the Gemini and Mistral marketplaces on each host. Codex pre-approves the review runner and the marketplace scripts for reviews and tasks. Vibe auto-approves shell commands even in reviews, so use it only in trusted repositories.
+
 For a host still using the old checkout links, close the clients and migrate **before pulling** from the main checkout. The script backs up each linked file next to its link, keeps local settings and added approvals, and restores the old tracked files for the pull.
 
 ```sh
