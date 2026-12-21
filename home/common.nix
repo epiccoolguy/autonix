@@ -632,6 +632,8 @@ in
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/statusline.sh";
     ".claude/codex-broker-gc.sh".source =
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/codex-broker-gc.sh";
+    ".claude/block-pgrep-full.sh".source =
+      config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/block-pgrep-full.sh";
 
     ".gemini/antigravity-cli/settings.json" = {
       source = config.lib.file.mkOutOfStoreSymlink "${repo}/home/antigravity/settings.json";
