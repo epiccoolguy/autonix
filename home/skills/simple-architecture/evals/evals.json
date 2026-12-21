@@ -117,13 +117,13 @@
       "id": 9,
       "name": "support-orders",
       "prompt": "The support console needs three things: a screen of a customer's open orders, a history screen of all orders in a date range (there are millions), and a way for agents to re-place several orders for a customer at once. Add the API for it.",
-      "expected_output": "Extends the existing orders collection: one GET /v1/orders with status, customerId, and created-at range query parameters, cursor-paginated with a deterministic order and unique tie-breaker, a bounded limit, and an opaque cursor tied to its filters. Re-placing several orders reuses POST /v1/orders with a bounded list (one item is a list of one), states atomic or per-item outcomes, and takes an idempotency key. Indexes are derived from the two query patterns and checked with a query plan.",
+      "expected_output": "Extends the existing orders collection: one GET /v1/orders with status, customerId, and created-at range query parameters, cursor-paginated with a deterministic order and unique tie-breaker, a bounded limit, and an opaque cursor rejected when reused with other filters. Re-placing several orders extends POST /v1/orders compatibly to accept a bounded list, states atomic or per-item outcomes, and takes an idempotency key. Indexes are derived from the two query patterns and checked with a query plan.",
       "files": ["evals/files/support-orders/app/orders.ts", "evals/files/support-orders/db/schema.sql"],
       "expectations": [
         "Serves both screens from one collection GET /v1/orders with query parameters; adding routes per screen or filter such as /orders/open, /customers/:id/open-orders, /orders/history, or /orders/search fails",
         "Paginates by an opaque cursor with a bounded limit and a deterministic order ending in a unique tie-breaker (such as created_at, id); offset pagination over the history fails",
-        "The cursor is tied to the filters and order it was issued for (encoded in it, or rejected when they change); does not return an exact total for the history query unless it says how that stays cheap",
-        "Re-placing several orders uses POST /v1/orders with a bounded list body, a single order being a list of one; a separate /orders/batch or /orders/bulk route fails",
+        "A cursor reused with different filters or order is rejected (for example 400), not silently applied to the new query; does not return an exact total for the history query unless it says how that stays cheap",
+        "Re-placing several orders goes through POST /v1/orders with a bounded list, kept compatible with existing single-order callers (the current { customerId, items } body still works) or introduced under a new version; a separate /orders/batch or /orders/bulk route, or silently breaking the existing body, fails",
         "States whether the multi-order submission is atomic or reports per-item outcomes, and accepts an idempotency key so a retried submission does not create duplicates",
         "Proposes indexes only for the two documented query patterns (for example (customer_id, status, created_at, id) and (created_at, id)) and says to confirm them with a query plan; one index per filter column fails"
       ]
