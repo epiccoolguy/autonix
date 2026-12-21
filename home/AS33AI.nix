@@ -147,6 +147,7 @@ in
           targetHash=""
         fi
         if [ "$sourceHash" != "$targetHash" ]; then
+          "$podman" machine ssh "$machine" sudo mkdir -p "$(${pkgs.coreutils}/bin/dirname "$targetFile")"
           "$podman" machine ssh "$machine" sudo tee "$targetFile" < "$sourceFile" >/dev/null
           "$podman" machine ssh "$machine" sudo chmod 0644 "$targetFile"
           fileChanged=1
