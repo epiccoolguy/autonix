@@ -207,6 +207,9 @@
           block-pgrep-full = nixpkgs.legacyPackages.x86_64-linux.runCommand "block-pgrep-full-test" {
             nativeBuildInputs = [ nixpkgs.legacyPackages.x86_64-linux.jq ];
           } "bash ${./home/claude}/block-pgrep-full.test.sh && touch $out";
+          mcp-servers = nixpkgs.legacyPackages.x86_64-linux.runCommand "check-mcp-servers" {
+            nativeBuildInputs = [ nixpkgs.legacyPackages.x86_64-linux.python3 ];
+          } "python3 ${./scripts/check-mcp-servers.py} ${./.} && touch $out";
         };
 
       formatter.aarch64-darwin = nixpkgs.legacyPackages.aarch64-darwin.nixfmt;
