@@ -660,8 +660,6 @@ in
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/statusline.sh";
     ".claude/codex-broker-gc.sh".source =
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/codex-broker-gc.sh";
-    ".claude/block-pgrep-full.sh".source =
-      config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/block-pgrep-full.sh";
   };
 
   # Global virtual store: worktree node_modules become symlinks into one shared

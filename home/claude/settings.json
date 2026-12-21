@@ -89,17 +89,6 @@
           }
         ]
       }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/block-pgrep-full.sh"
-          }
-        ]
-      }
     ]
   },
   "worktree": {
