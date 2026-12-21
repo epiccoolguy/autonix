@@ -18,7 +18,7 @@ macOS, or NixOS-WSL on Miguels-Desktop; on macOS the GNU/Linux userland precedes
 ## Read before the matching work
 
 - Designing, implementing, refactoring, or reviewing code: `~/.agents/skills/simple-code/SKILL.md`
-- Architecture - decisions expensive to reverse or crossing a process, data, trust, or ownership boundary (services, capabilities, messaging, data ownership, audit, actors, frontends and login/tokens, sites, decision records): `~/.agents/skills/simple-architecture/SKILL.md`
+- Architecture - decisions expensive to reverse or crossing a process, data, trust, or ownership boundary (services, capabilities, messaging, data ownership, audit, actors, frontends and login/tokens, public APIs, sites, decision records): `~/.agents/skills/simple-architecture/SKILL.md`
 - Writing, changing, or reviewing tests, CI test gates, or deploy checks, fixing a bug, and verifying a code change before declaring it done: `~/.agents/skills/simple-testing/SKILL.md`
 - Commits, branches, worktrees, PRs, merges: `~/.config/agents/git.md`
 - Running alongside other sessions, or depending on another session's work: `~/.config/agents/parallel-sessions.md`
