@@ -288,7 +288,7 @@
                   }
                 }
                 EOF
-                chmod 600 "$settings"
+                chmod 644 "$settings"
                 ${activate}
 
                 test "$(stat -c %a "$settings")" = "600"

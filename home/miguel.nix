@@ -296,6 +296,7 @@ in
       path = "${config.home.homeDirectory}/.gemini/antigravity-cli/settings.json";
       staticSettings = ./antigravity/settings.json;
       mode = "600";
+      applyModeToExisting = true;
       jqOperation = ''
         ($dynamic * $static)
         | .permissions = reduce ($static.permissions | keys[]) as $kind
