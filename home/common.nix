@@ -70,7 +70,14 @@ let
   };
 in
 {
-  lib.autonix.repo = repo;
+  lib.autonix = {
+    inherit repo;
+    skills = {
+      simple-code = simpleCodeSkill;
+      simple-architecture = simpleArchitectureSkill;
+      simple-testing = simpleTestingSkill;
+    };
+  };
 
   home.stateVersion = "25.05";
 
@@ -597,25 +604,19 @@ in
     "AGENTS.md".source = ./AGENTS.md;
     # Progressive-disclosure detail files linked from AGENTS.md
     ".config/agents".source = ./agents;
-    # Shared skills: ~/.claude/skills (Claude, Copilot) and ~/.agents/skills (Codex, Gemini).
+    # Shared skills: ~/.claude/skills (Claude, Copilot) and ~/.agents/skills (Codex, Gemini/Vibe).
     # Link per skill - ~/.claude/skills also holds claude.ai's synced/ folder.
+    # Antigravity's ~/.gemini/config/skills links live in home/miguel.nix.
     ".claude/skills/simple-code".source = simpleCodeSkill;
     ".agents/skills/simple-code".source = simpleCodeSkill;
-    # Antigravity (agy) reads global skills only from ~/.gemini/config/skills.
-    ".gemini/config/skills/simple-code".source = simpleCodeSkill;
     ".claude/skills/simple-architecture".source = simpleArchitectureSkill;
     ".agents/skills/simple-architecture".source = simpleArchitectureSkill;
-    ".gemini/config/skills/simple-architecture".source = simpleArchitectureSkill;
     ".claude/skills/simple-testing".source = simpleTestingSkill;
     ".agents/skills/simple-testing".source = simpleTestingSkill;
-    ".gemini/config/skills/simple-testing".source = simpleTestingSkill;
 
     ".claude/CLAUDE.md".source = ./claude/CLAUDE.md;
     ".claude/agents/code-reviewer.md".source = ./claude/agents/code-reviewer.md;
     ".codex/AGENTS.md".source = ./AGENTS.md;
-    ".gemini/config/GEMINI.md".source = ./antigravity/GEMINI.md;
-    ".gemini/GEMINI.md".source =
-      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.gemini/config/GEMINI.md";
     ".copilot/copilot-instructions.md".source = ./AGENTS.md;
 
     ".codex/config.toml" = {
@@ -634,11 +635,6 @@ in
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/codex-broker-gc.sh";
     ".claude/block-pgrep-full.sh".source =
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/block-pgrep-full.sh";
-
-    ".gemini/antigravity-cli/settings.json" = {
-      source = config.lib.file.mkOutOfStoreSymlink "${repo}/home/antigravity/settings.json";
-      force = true;
-    };
   };
 
   # Global virtual store: worktree node_modules become symlinks into one shared
@@ -774,37 +770,4 @@ in
       };
     };
   };
-
-  home.activation.antigravityMcp = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-        env_file="$HOME/.env"
-        gemini_config_dir="$HOME/.gemini/config"
-        mkdir -p "$gemini_config_dir"
-
-        template="${repo}/home/antigravity/mcp_config.json"
-        if [ -f "$template" ]; then
-          pat=""
-          if [ -f "$env_file" ]; then
-            pat="$(grep '^GITHUB_PAT=' "$env_file" | cut -d= -f2-)"
-          fi
-
-          GITHUB_PAT="$pat" ${pkgs.python3}/bin/python3 -c "
-    import os
-    import json
-
-    with open('$template') as f:
-        d = json.load(f)
-
-    pat = os.environ.get('GITHUB_PAT')
-    if pat and 'github' in d.get('mcpServers', {}):
-        d['mcpServers']['github']['headers'] = {'Authorization': f'Bearer {pat}'}
-
-    if 'argocd' in d.get('mcpServers', {}):
-        d['mcpServers']['argocd'].update(command='${lib.getExe argocdMcp}', args=[])
-
-    with open('$gemini_config_dir/mcp_config.json', 'w') as f:
-        json.dump(d, f, indent=2)
-    "
-        fi
-  '';
 }
