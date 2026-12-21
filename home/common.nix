@@ -651,7 +651,7 @@ in
 
     ".claude/CLAUDE.md".source = ./claude/CLAUDE.md;
     ".claude/agents/code-reviewer.md".source = ./claude/agents/code-reviewer.md;
-    ".codex/AGENTS.md".source = ./AGENTS.md;
+    ".codex/AGENTS.md".text = builtins.readFile ./AGENTS.md;
     ".copilot/copilot-instructions.md".source = ./AGENTS.md;
 
     ".claude/statusline.sh".source =
