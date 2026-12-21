@@ -201,9 +201,13 @@
       checks.aarch64-darwin = nixpkgs.lib.mapAttrs (
         _: host: host.config.system.build.toplevel
       ) self.darwinConfigurations;
-      checks.x86_64-linux = nixpkgs.lib.mapAttrs (
-        _: host: host.config.system.build.toplevel
-      ) self.nixosConfigurations;
+      checks.x86_64-linux =
+        nixpkgs.lib.mapAttrs (_: host: host.config.system.build.toplevel) self.nixosConfigurations
+        // {
+          block-pgrep-full = nixpkgs.legacyPackages.x86_64-linux.runCommand "block-pgrep-full-test" {
+            nativeBuildInputs = [ nixpkgs.legacyPackages.x86_64-linux.jq ];
+          } "bash ${./home/claude}/block-pgrep-full.test.sh && touch $out";
+        };
 
       formatter.aarch64-darwin = nixpkgs.legacyPackages.aarch64-darwin.nixfmt;
     };
