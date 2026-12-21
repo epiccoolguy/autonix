@@ -70,13 +70,6 @@
     ]
   },
   "showFeedbackSurvey": false,
-  "trustedWorkspaces": [
-    "/etc/nix-darwin",
-    "/private/etc/nix-darwin",
-    "/Users/miguel/github.com/epiccoolguy/automatic-computing-machine",
-    "/Users/miguel",
-    "/etc/nixos"
-  ],
   "usageIndicators": [
     "context",
     "quota",

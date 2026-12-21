@@ -247,6 +247,51 @@
                 codex execpolicy check -r "$rules" -- git push origin HEAD -f | jq -e '.decision != "allow"'
                 touch "$out"
               '';
+          antigravity-settings =
+            let
+              pkgs = nixpkgs.legacyPackages.x86_64-linux;
+              miguel = self.nixosConfigurations.Miguels-Desktop.config.home-manager.users.miguel;
+              managedModel = (builtins.fromJSON (builtins.readFile ./home/antigravity/settings.json)).model;
+            in
+            pkgs.runCommand "antigravity-settings-test"
+              {
+                nativeBuildInputs = [ pkgs.jq ];
+              }
+              ''
+                set -euo pipefail
+                export HOME="$PWD"
+                settings="$HOME/.gemini/antigravity-cli/settings.json"
+                mkdir -p "$(dirname "$settings")"
+                # Seed via a symlink to verify first-switch migration to a regular 0600 file.
+                cat > "$PWD/old.json" <<'EOF'
+                {
+                  "model": "old-model",
+                  "toolPermission": "always-proceed",
+                  "trustedWorkspaces": ["/tmp/local-ws"],
+                  "permissions": {
+                    "allow": ["command(local-only)"],
+                    "deny": ["command(rm -rf)"]
+                  }
+                }
+                EOF
+                ln -s "$PWD/old.json" "$settings"
+                run() { "$@"; }
+                ${miguel.home.activation.antigravitySettings.data}
+
+                test ! -L "$settings"
+                test "$(stat -c %a "$settings")" = "600"
+                jq -e --arg m ${nixpkgs.lib.escapeShellArg managedModel} '
+                  .model == $m and
+                  .toolPermission == "always-proceed" and
+                  .trustedWorkspaces == ["/tmp/local-ws"] and
+                  (.permissions.allow | index("command(local-only)") != null) and
+                  (.permissions.allow | index("read_file(/nix)") != null) and
+                  (.permissions.allow | index("mcp(argocd/*)") != null) and
+                  (.permissions.ask | index("command(gh secret)") != null) and
+                  .permissions.deny == ["command(rm -rf)"]
+                ' "$settings" >/dev/null
+                touch "$out"
+              '';
           block-pgrep-full = nixpkgs.legacyPackages.x86_64-linux.runCommand "block-pgrep-full-test" {
             nativeBuildInputs = [ nixpkgs.legacyPackages.x86_64-linux.jq ];
           } "bash ${./home/claude}/block-pgrep-full.test.sh && touch $out";
