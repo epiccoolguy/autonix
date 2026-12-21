@@ -299,8 +299,10 @@ in
       applyModeToExisting = true;
       jqOperation = ''
         ($dynamic * $static)
-        | .permissions = reduce ($static.permissions // {} | keys[]) as $kind
-            (.permissions; .[$kind] = (($dynamic.permissions[$kind] // []) + $static.permissions[$kind] | unique))
+        | if $static.permissions then
+            .permissions = reduce ($static.permissions | keys[]) as $kind
+              (.permissions; .[$kind] = (($dynamic.permissions[$kind] // []) + $static.permissions[$kind] | unique))
+          else . end
       '';
     }
   );
