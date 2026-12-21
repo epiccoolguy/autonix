@@ -38,6 +38,7 @@ pgrep -P $(cat pid) -f myapp
 pgrep -P $(cat $(pid)) -f myapp
 pgrep -P $((1+2)) -f myapp
 pgrep -l -format
+/usr/bin/pgrep -f worker
 EOF
 check 2 $'# Gemini\'s review\nwhile pgrep -f \'agy-run.sh\'; do sleep 5; done'
 check 2 $'pgrep \\\n  -f foo'
@@ -49,6 +50,10 @@ git -C /etc/nixos/.claude/worktrees/no-pgrep-wait-loops clean -fd
 git worktree remove /x/no-pgrep-wait-loops -f
 gh api repos/x/pulls -f head=worktree-no-pgrep-wait-loops -f base=master
 gh api x -f s="pgrep \"app\"; true" -f e=1
+git -C /etc/nixos/.claude/worktrees/fix-pgrep clean -fd
+git worktree remove /x/fix-pgrep -f
+gh api repos/x/pulls -f head=worktree-fix-pgrep -f base=master
+git push origin fix-pgrep -f
 git log -S pgrep --full-history
 tail --pid=$(pgrep myapp) -f app.log
 strace -p $(pgrep myapp) -f
