@@ -317,6 +317,36 @@
                 ' "$settings" >/dev/null
                 touch "$out"
               '';
+          vibe-delegation =
+            let
+              pkgs = nixpkgs.legacyPackages.x86_64-linux;
+              miguel = self.nixosConfigurations.Miguels-Desktop.config.home-manager.users.miguel;
+              agents = pkgs.writeText "vibe-agents.md" miguel.home.file.".vibe/AGENTS.md".text;
+            in
+            pkgs.runCommand "vibe-delegation-test"
+              {
+                nativeBuildInputs = [
+                  pkgs.gnugrep
+                  pkgs.jaq
+                ];
+              }
+              ''
+                set -euo pipefail
+                jaq --from toml -e 'has("default_agent") | not' ${./home/vibe/config.toml} >/dev/null
+                grep -F 'macOS, or NixOS-WSL' ${agents} >/dev/null
+                grep -F 'headless delegate' ${agents} >/dev/null
+                grep -F '~/.vibe/delegation.md' ${agents} >/dev/null
+                test -f ${miguel.home.file.".vibe/delegation.md".source}
+                test -f ${miguel.home.file.".vibe/delegates/codex".source}/scripts/codex-companion.mjs
+                grep -F 'process.start' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
+                grep -F 'DELEGATE_BRIEF' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
+                grep -F 'You are a headless delegate' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
+                grep -F 'task --read-only --fresh' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
+                grep -F 'background: true' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
+                grep -F '300 seconds' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
+                grep -F '560 seconds' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
+                touch "$out"
+              '';
         };
 
       formatter.aarch64-darwin = nixpkgs.legacyPackages.aarch64-darwin.nixfmt;

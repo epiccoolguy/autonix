@@ -54,6 +54,8 @@ Commit agent settings and model defaults in the flake. Each `switch` merges them
 | Vibe | `active_model` in `home/vibe/config.toml` | `~/.vibe/config.toml` |
 | Claude | `home/claude/settings.json` | `~/.claude/settings.json` |
 
+Vibe's delegation instructions live in `home/vibe/AGENTS.md` and `home/vibe/delegation.md`. `home/miguel.nix` deploys them under `~/.vibe/` and links the pinned Codex companion at `~/.vibe/delegates/codex`. Implementation slices and reviews run as background processes owned by the main session.
+
 Project trust, interactive approvals and migration history stay local. Declared lists replace their local copies, except Antigravity permissions and Vibe migration history, which keep local additions. Removing a declaration can leave its last value on disk, so remove retired settings from the local file too.
 
 Codex, Claude and Antigravity share MCP definitions in `home/common.nix`. Vibe keeps its own editable list. Curated command approvals live in `home/codex/rules/autonix.rules`. Codex saves interactive approvals in `~/.codex/rules/default.rules`. Use `git push -u -- origin HEAD` for a normal branch push.
