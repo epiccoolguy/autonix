@@ -253,6 +253,11 @@
                 diff -u claude antigravity
                 diff -u claude vibe
 
+                instructions=${home.file.".codex/AGENTS.md".source}
+                grep -F 'codex-delegation.md' "$instructions"
+                head -c "$(wc -c < ${./home/AGENTS.md})" "$instructions" | diff -u ${./home/AGENTS.md} -
+                bash -n ${home.file.".codex/claude-review.sh".source}
+
                 rules=${home.file.".codex/rules/autonix.rules".source}
                 codex execpolicy check -r "$rules" -- git push -u -- origin HEAD | jq -e '.decision == "allow"'
                 codex execpolicy check -r "$rules" -- git push --force origin HEAD | jq -e '.decision != "allow"'
