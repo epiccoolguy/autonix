@@ -254,11 +254,19 @@
                 diff -u claude vibe
 
                 instructions=${home.file.".codex/AGENTS.md".source}
-                grep -F 'codex-delegation.md' "$instructions"
-                head -c "$(wc -c < ${./home/AGENTS.md})" "$instructions" | diff -u ${./home/AGENTS.md} -
+                grep -qF 'codex-delegation.md' "$instructions"
+                cmp -n "$(wc -c < ${./home/AGENTS.md})" ${./home/AGENTS.md} "$instructions"
                 bash -n ${home.file.".codex/claude-review.sh".source}
 
                 rules=${home.file.".codex/rules/autonix.rules".source}
+                codex execpolicy check -r "$rules" -- bash ${home.homeDirectory}/.codex/claude-review.sh HEAD | jq -e '.decision == "allow"'
+                codex execpolicy check -r "$rules" -- bash ./claude-review.sh HEAD | jq -e '.decision != "allow"'
+                plugins=${home.homeDirectory}/.claude/plugins/marketplaces
+                for runner in "$plugins/gemini-plugin-cc/plugins/gemini/scripts/agy-run.sh" "$plugins/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh"; do
+                  codex execpolicy check -r "$rules" -- bash "$runner" review --background --base HEAD | jq -e '.decision == "allow"'
+                  codex execpolicy check -r "$rules" -- bash "$runner" task --fresh --write brief | jq -e '.decision == "allow"'
+                  codex execpolicy check -r "$rules" -- bash "$runner" task brief | jq -e '.decision != "allow"'
+                done
                 codex execpolicy check -r "$rules" -- git push -u -- origin HEAD | jq -e '.decision == "allow"'
                 codex execpolicy check -r "$rules" -- git push --force origin HEAD | jq -e '.decision != "allow"'
                 codex execpolicy check -r "$rules" -- git push origin HEAD -f | jq -e '.decision != "allow"'

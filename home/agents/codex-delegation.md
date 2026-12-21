@@ -10,12 +10,12 @@ Read `~/.config/agents/delegation.md` for the shared slice threshold, brief, int
 
 ## Before opening or updating a PR
 
-After your own review, commit the intended changes, fetch origin and resolve the PR base (normally `origin/HEAD`) to a commit. Set `base` to that SHA in each shell. Run the three commands in parallel from the worktree root, or sequentially inside a delegated work item. Wait for all results before changing the branch.
+After your own review, commit the intended changes, fetch origin and resolve the PR base (normally `origin/HEAD`) to a commit. Substitute that literal SHA for `BASE_SHA` and use the absolute paths below so the command approvals match. Run the three commands in parallel from the worktree root, or sequentially inside a delegated work item. Wait for all results before changing the branch.
 
 ```bash
-bash ~/.codex/claude-review.sh "$base"
-bash ~/.claude/plugins/marketplaces/gemini-plugin-cc/plugins/gemini/scripts/agy-run.sh review --background --base "$base"
-bash ~/.claude/plugins/marketplaces/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh review --background --base "$base"
+bash /Users/miguel/.codex/claude-review.sh BASE_SHA
+bash /Users/miguel/.claude/plugins/marketplaces/gemini-plugin-cc/plugins/gemini/scripts/agy-run.sh review --background --base BASE_SHA
+bash /Users/miguel/.claude/plugins/marketplaces/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh review --background --base BASE_SHA
 ```
 
 For risky changes also challenge a specific failure scenario. Pass it as the second argument to Claude and as the final quoted argument to Gemini and Vibe with `adversarial-review` replacing `review`.

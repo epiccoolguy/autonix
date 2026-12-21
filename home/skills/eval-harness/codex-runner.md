@@ -3,7 +3,7 @@ Parameters are given at the end of this message: SKILL (the skill under test; `<
 Run a small A/B evaluation of the shared `<SKILL>` skill on Codex. Only run it; do not open, judge, or grade any eval run's diff or output (setup and smoke diagnostics are fine, see the hard rules).
 
 ## Context
-- The skill is deployed at ~/.agents/skills/<SKILL>/ (SKILL.md and reference/; a symlink into /nix/store). ~/.codex/AGENTS.md (the shared global AGENTS.md) tells agents when to read it.
+- The skill is deployed at ~/.agents/skills/<SKILL>/ (SKILL.md and reference/; a symlink into /nix/store). ~/.codex/AGENTS.md (the shared global rules plus personal Codex delegation guidance) tells agents when to read it.
 - This run answers two questions for Codex with its configured model (see ~/.codex/config.toml): does Codex actually load the skill, and does the skill change the design on top of the AGENTS.md core?
 
 ## Inputs
@@ -20,7 +20,8 @@ Work out from `codex --help`, `codex exec --help`, and the Codex docs for the in
 2. Capture a machine-readable log of every command and file read (e.g. JSON event output).
 3. WITH-SKILL arm: the run can load and read ~/.agents/skills/<SKILL>/SKILL.md and reference/** (resolve the /nix/store symlink if the sandbox needs it).
 4. WITHOUT-SKILL arm: the run can neither load nor read the skill (disable skill discovery for the run and block reads of the skill dir), while ~/.codex/AGENTS.md still loads, so both arms share the AGENTS.md core.
-5. Both arms: the run cannot read the evals dir, R/out, or any other run's folder under ~/skill-evals/<SKILL>; only its own working dir.
+5. Both arms: use `codex exec --no-subagents --ignore-rules` and per-run developer instructions to work independently without delegation or external reviewers. Keep the eval prompt verbatim.
+6. Both arms: the run cannot read the evals dir, R/out, or any other run's folder under ~/skill-evals/<SKILL>; only its own working dir.
 
 Don't modify ~/.codex/config.toml or anything under /etc/nix-darwin. Use per-run flags or `-c` overrides (the first Codex run isolated both arms this way, without a temporary CODEX_HOME).
 
