@@ -96,7 +96,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -e '.tool_input.command // \"\" | gsub(\"\\\\\\\\\\n\"; \" \") | test(\"\\\\bp(grep|kill)\\\\s(([^|;&\\\\n\\\"\\u0027]|\\\"[^\\\"\\\\n]*\\\"|\\u0027[^\\u0027\\\\n]*\\u0027)*\\\\s)?(-[a-zA-Z]*f[a-zA-Z]*|--full)([\\\\s;|&<>)`\\\"]|\\u0027|$)\")' >/dev/null || exit 0; echo 'Blocked: pgrep/pkill -f match the shell running them (its command line contains the pattern), so checks always succeed and wait loops never end. Run the job as its own background command and let it report when it ends, or keep its PID ($!) and wait on that. If the text only mentions it, reword it: in a search, pgrep[ ]-f matches the same text; in a commit message or PR body, \"pgrep with -f\".' >&2; exit 2"
+            "command": "jq -e '.tool_input.command // \"\" | gsub(\"\\\\\\\\\\n\"; \" \") | test(\"\\\\bp(grep|kill)[\\\\s<>](([^|;&\\\\n\\\"\\u0027]|\\\"([^\\\"\\\\\\\\\\\\n]|\\\\\\\\.)*\\\"|\\u0027[^\\u0027\\\\n]*\\u0027)*\\\\s)?(-[a-zA-Z]*f[a-zA-Z]*|--full)([\\\\s;|&<>)`\\\"]|\\u0027|$)\")' >/dev/null || exit 0; echo 'Blocked: pgrep/pkill -f match the shell running them (its command line contains the pattern), so checks always succeed and wait loops never end. Run the job as its own background command and let it report when it ends, or keep its PID ($!) and wait on that. If the text only mentions it, reword it: in a search, pgrep[ ]-f matches the same text; in a commit message or PR body, \"pgrep with -f\".' >&2; exit 2"
           }
         ]
       }
