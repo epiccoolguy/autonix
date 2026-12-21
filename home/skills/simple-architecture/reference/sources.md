@@ -79,6 +79,8 @@ Each bracketed tag in this skill maps to one entry below. Read this file when as
 | Miller: Islands Architecture | Jason Miller, jasonformat.com, 2020 |
 | IETF: OAuth 2.0 for Browser-Based Applications | IETF OAuth WG draft (BFF pattern, no tokens in the browser) |
 | RFC 8252 | OAuth 2.0 for Native Apps |
+| RFC 9110 | HTTP Semantics (202 Accepted is intentionally non-committal) |
+| Google AIP-158 | google.aip.dev/158 - Pagination (opaque page tokens, other request fields must match) |
 | Helland: Life beyond Distributed Transactions | Pat Helland, CIDR 2007 / ACM Queue 2016 |
 | AWS: Cell-Based Architecture | AWS Well-Architected, "Reducing the Scope of Impact with Cell-Based Architecture" |
 | Abadi: PACELC | Daniel Abadi, "Consistency Tradeoffs in Modern Distributed Database System Design", IEEE Computer 2012 |
