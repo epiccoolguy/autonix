@@ -1,4 +1,4 @@
-# Working with Codex, Mistral Vibe and Gemini (Claude Code)
+# Working with Codex, Mistral Vibe, Gemini and Claude
 
 Codex, Mistral Vibe and Gemini (through the Antigravity CLI, `agy`) are different model families: they catch what you miss in review, and they can implement well-specified slices while you keep the plan. You stay accountable for everything that merges - none of them may commit, push, or touch git, GitOps, the cluster, secrets, or sudo.
 
@@ -75,14 +75,14 @@ On a usage limit, auth failure, or outage, don't wait or retry: give its slices 
 
 The same delegation rules, slice threshold, brief format, verification steps, and fallback policy apply when orchestrating from `agy`, substituting `agy`'s tools for Claude Code's:
 
-- **Implementation slices:** Run `node ~/.claude/skills/codex/scripts/codex-companion.mjs task ...` or `bash ~/.claude/plugins/marketplaces/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh task ...` via `run_command` (same `--fresh` / `--resume` and `--read-only` flags). For same-family Gemini slices, use `invoke_subagent` directly instead of `agy-run.sh`.
+- **Implementation slices:** Run `node ~/.claude/skills/codex/scripts/codex-companion.mjs task ...` or `bash ~/.claude/plugins/marketplaces/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh task ...` via `run_command` (same `--fresh` / `--resume` and `--read-only` flags). For same-family Gemini slices, run `bash ~/.claude/plugins/marketplaces/gemini-plugin-cc/plugins/gemini/scripts/agy-run.sh task ...` to keep the narrow allow list; `invoke_subagent` inherits the parent session's global permissions and MCP access.
 - **Whole work items:** Use `invoke_subagent` with `Workspace: "branch"` or `"share"`.
 - **PR reviews:** Run Codex, Mistral Vibe, and Claude in parallel as separate `run_command` calls (set `NotificationTimeoutSeconds`, never poll):
   ```bash
   node ~/.claude/skills/codex/scripts/codex-companion.mjs review --base origin/<default branch> --model <Sol> --wait
   bash ~/.claude/plugins/marketplaces/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh review --base origin/<default branch>
-  claude -p "Review the branch diff against origin/<default branch> (git diff origin/<default branch>...HEAD). Report bugs, regressions, and design issues only. Do not edit files or commit." --allowedTools "Bash Read Grep Glob"
+  claude -p "Review the branch diff against origin/<default branch> (git diff origin/<default branch>...HEAD). Report bugs, regressions, and design issues only. Do not edit files or commit." --allowedTools "Bash(git diff:*) Bash(git log:*) Bash(git show:*) Bash(git status:*) Read Grep Glob"
   ```
   For risky changes, also run `adversarial-review` on Codex and Mistral Vibe and ask Claude to challenge the specific risk.
 - **Broker cleanup:** `agy` has no `ExitWorktree` hook for `codex-broker-gc.sh`; run `~/.claude/codex-broker-gc.sh` after removing a worktree.
-- **Fallback:** If a reviewer is unavailable, note `<Codex|Mistral|Claude> review skipped: <reason>` in the PR description.
+- **Fallback:** If a reviewer is unavailable, note `<Codex|Mistral|Claude> review skipped: <reason>` in the PR description. If all three are unavailable, review with a read-only `research` subagent.
