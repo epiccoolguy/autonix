@@ -70,3 +70,19 @@ Before opening or updating any PR, after your own review:
 ## When one is unavailable
 
 On a usage limit, auth failure, or outage, don't wait or retry: give its slices to another or implement them yourself, and note "<Codex|Mistral|Gemini> review skipped: <reason>" in the PR description. If all three are unavailable, review the PR with `code-reviewer` instead.
+
+## From Antigravity (agy)
+
+The same delegation rules, slice threshold, brief format, verification steps, and fallback policy apply when orchestrating from `agy`, substituting `agy`'s tools for Claude Code's:
+
+- **Implementation slices:** Run `node ~/.claude/skills/codex/scripts/codex-companion.mjs task ...` or `bash ~/.claude/plugins/marketplaces/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh task ...` via `run_command` (same `--fresh` / `--resume` and `--read-only` flags). For same-family Gemini slices, use `invoke_subagent` directly instead of `agy-run.sh`.
+- **Whole work items:** Use `invoke_subagent` with `Workspace: "branch"` or `"share"`.
+- **PR reviews:** Run Codex, Mistral Vibe, and Claude in parallel as separate `run_command` calls (set `NotificationTimeoutSeconds`, never poll):
+  ```bash
+  node ~/.claude/skills/codex/scripts/codex-companion.mjs review --base origin/<default branch> --model <Sol> --wait
+  bash ~/.claude/plugins/marketplaces/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh review --base origin/<default branch>
+  claude -p "Review the branch diff against origin/<default branch> (git diff origin/<default branch>...HEAD). Report bugs, regressions, and design issues only. Do not edit files or commit." --allowedTools "Bash Read Grep Glob"
+  ```
+  For risky changes, also run `adversarial-review` on Codex and Mistral Vibe and ask Claude to challenge the specific risk.
+- **Broker cleanup:** `agy` has no `ExitWorktree` hook for `codex-broker-gc.sh`; run `~/.claude/codex-broker-gc.sh` after removing a worktree.
+- **Fallback:** If a reviewer is unavailable, note `<Codex|Mistral|Claude> review skipped: <reason>` in the PR description.
