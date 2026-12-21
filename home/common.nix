@@ -19,6 +19,7 @@ let
       root = dir;
       fileset = lib.fileset.difference dir (lib.fileset.maybeMissing (dir + "/evals"));
     };
+  simpleApiSkill = stackNeutralSkill "simple-api";
   simpleCodeSkill = skillSource "simple-code";
 
   # Deployed on corporate machines too, so the build fails if a skill names a
@@ -108,6 +109,7 @@ in
   lib.autonix = {
     inherit repo githubMcpUrl stdioMcpServers;
     skills = {
+      simple-api = simpleApiSkill;
       simple-code = simpleCodeSkill;
       simple-architecture = simpleArchitectureSkill;
       simple-testing = simpleTestingSkill;
@@ -642,6 +644,8 @@ in
     # Shared skills: ~/.claude/skills (Claude, Copilot) and ~/.agents/skills (Codex, Gemini/Vibe).
     # Link per skill - ~/.claude/skills also holds claude.ai's synced/ folder.
     # Antigravity's ~/.gemini/config/skills links live in home/miguel.nix.
+    ".claude/skills/simple-api".source = simpleApiSkill;
+    ".agents/skills/simple-api".source = simpleApiSkill;
     ".claude/skills/simple-code".source = simpleCodeSkill;
     ".agents/skills/simple-code".source = simpleCodeSkill;
     ".claude/skills/simple-architecture".source = simpleArchitectureSkill;

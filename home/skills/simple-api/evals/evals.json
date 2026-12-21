@@ -1,0 +1,41 @@
+{
+  "skill_name": "simple-api",
+  "evals": [
+    {
+      "id": 1,
+      "name": "collection-search-pagination",
+      "prompt": "Design a small API for operators to search export requests by owner, state, and date range, and to browse recent and historical requests. Avoid a route for each screen or filter. Include pagination and storage-index guidance.",
+      "expected_output": "A collection GET with documented query parameters supports both current and historical searches. It uses bounded cursor pagination with deterministic ordering, and recommends candidate indexes based on the stated filters and sort, subject to query-plan verification.",
+      "expectations": [
+        "Uses one collection GET with query parameters for the listed search and view patterns instead of separate routes for active, history, owner, or state",
+        "Defines a bounded page size and opaque cursor tied to the filter/order context, with deterministic ordering including a unique tie-breaker",
+        "Does not promise an exact total unless it is required and affordable",
+        "Derives index candidates from the documented predicates and ordering, and recommends checking actual query plans rather than indexing every optional filter"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "single-and-batch-submission",
+      "prompt": "Operators need to submit one or several equivalent data-export requests. Retried requests must not create duplicates, and a batch may have partial outcomes. Propose the public API shape, including how a caller can check progress.",
+      "expected_output": "One POST collection path accepts a bounded list that can contain one or multiple requests, uses an idempotency mechanism, and explicitly documents partial-success semantics. A separate GET for the submission group is included only because it is an independently identifiable resource whose progress is useful to callers.",
+      "expectations": [
+        "Uses a single POST path and a collection-shaped body for one or many requests, rather than separate single and batch submission routes",
+        "Defines a size bound and idempotency behavior for retries",
+        "Explains whether batch outcomes are atomic or partial and how partial outcomes appear in the response or progress resource",
+        "Uses a separate progress GET only for a meaningful independently addressable group, not for each internal processing step"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "external-ack-vs-internal-state",
+      "prompt": "An operator API submits a task to an upstream service. The upstream contract documents an acceptance acknowledgment, while this service also tracks tasks waiting for work, actively executing, scheduled for another attempt, finished, or needing attention. Explain what belongs in each API contract and what a successful upstream response guarantees.",
+      "expected_output": "The upstream response is described only using its documented acceptance semantics. The operator's workflow states are modeled separately and exposed only by the operator API when useful; acceptance is not misrepresented as completion.",
+      "expectations": [
+        "Does not claim that upstream acceptance means the task completed",
+        "Does not present operator workflow states as upstream response values unless the upstream contract explicitly defines them",
+        "Documents the success guarantee of each API separately",
+        "Keeps internal state transitions and their mapping from upstream responses as implementation details unless explicitly part of the operator-facing contract"
+      ]
+    }
+  ]
+}
