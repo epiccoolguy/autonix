@@ -1,6 +1,7 @@
 # Behaviour test for agent-run with stub agent CLIs. Usage: agent-run-test.sh <agent-run>
 set -euo pipefail
-agent_run=$1
+agent_run=$(realpath "$1")
+cd "$(mktemp -d)"
 export HOME=$PWD AGENT_RUN_HOME=$PWD/state ANTHROPIC_API_KEY=leak OPENAI_API_KEY=leak
 mkdir -p bin calls work
 export PATH=$PWD/bin:$PATH
@@ -36,6 +37,11 @@ if [ -n "\${STUB_CRASH:-}" ]; then
   echo "segfault" >&2; exit 3
 fi
 echo codex-answer >"\$out"
+EOF
+stub copilot <<EOF
+$common
+for a; do [ "\$a" != "\${STUB_NOMODEL:-none}" ] || { echo "Execution failed: Model \"\$a\" is not available." >&2; exit 1; }; done
+echo copilot-answer
 EOF
 stub agy <<EOF
 [ "\$1" != login ] || exit 0
@@ -118,7 +124,7 @@ for j in $jobs; do "$agent_run" wait "$j" --timeout 20 >/dev/null; done
 
 # A reviewer with no spare family left still reports why it was skipped.
 reset
-jobs=$(STUB_FAIL=codex "$agent_run" review --from mistral --base HEAD --cwd work)
+jobs=$(AGENT_RUN_AGENTS="claude codex gemini mistral" STUB_FAIL=codex "$agent_run" review --from mistral --base HEAD --cwd work)
 out=$(for j in $jobs; do "$agent_run" wait "$j" --timeout 20 2>/dev/null || true; done)
 grep -q "^codex skipped:" <<<"$out" || fail "review skip not reported: $out"
 [ "$(grep -c claude-answer <<<"$out")" = 1 ] || fail "a fallback doubled up on a busy reviewer: $out"
@@ -174,8 +180,43 @@ STUB_EMPTYID=1 "$agent_run" start gemini --resume "$job" -- again >/dev/null
 
 # A reviewer that hits its limit falls back to the caller's family when no other is free.
 reset
-jobs=$(STUB_FAIL=codex "$agent_run" review --from mistral --base HEAD --cwd work)
+jobs=$(AGENT_RUN_AGENTS="claude codex gemini mistral" STUB_FAIL=codex "$agent_run" review --from mistral --base HEAD --cwd work)
 out=$("$agent_run" wait $jobs --timeout 20 2>/dev/null) || true
 grep -q "^codex skipped:" <<<"$out" && grep -q vibe-answer <<<"$out" || fail "review fallback did not run: $out"
+
+# Copilot runs as a saved, resumable session without prompts.
+reset
+job=$("$agent_run" start copilot --cwd work -- task)
+out=$("$agent_run" wait "$job" --timeout 20)
+grep -q copilot-answer <<<"$out" || fail "copilot answer missing"
+calls copilot | grep -cx >/dev/null -- --yolo || fail "copilot not started without prompts"
+id=$(cat "state/$job/session")
+calls copilot | grep -cx >/dev/null -- "$id" || fail "copilot session not passed"
+reset
+"$agent_run" start copilot --resume "$job" -- again >/dev/null
+"$agent_run" wait "$job" --timeout 20 >/dev/null
+calls copilot | grep -cx >/dev/null -- --resume || fail "copilot not resumed"
+
+# A Copilot-only host reviews with three model families through Copilot.
+reset
+jobs=$(AGENT_RUN_AGENTS=copilot "$agent_run" review --from copilot --base HEAD --cwd work)
+[ "$(wc -w <<<"$jobs")" = 3 ] || fail "copilot-only review did not start three reviewers: $jobs"
+AGENT_RUN_AGENTS=copilot "$agent_run" wait $jobs --timeout 20 >/dev/null
+for m in claude-opus-5.5 gpt-6.2-sol gemini-4-carbon; do
+  calls copilot | grep -cx >/dev/null -- "$m" || fail "no copilot review with $m"
+done
+
+# A Copilot model the account lacks falls back to Copilot's automatic choice, and says so.
+reset
+job=$(STUB_NOMODEL=gpt-6.2-sol "$agent_run" start copilot:gpt-6.2-sol --cwd work -- task)
+out=$("$agent_run" wait "$job" --timeout 20)
+grep -q "gpt-6.2-sol is not available" <<<"$out" && grep -q copilot-answer <<<"$out" || fail "unavailable model not replaced: $out"
+calls copilot | grep -cx >/dev/null auto || fail "copilot not retried with auto"
+[ "$(cat "state/$job/agent")" = copilot:auto ] || fail "job still names the unavailable model"
+calls copilot | grep -cx >/dev/null -- --resume || fail "copilot retry did not resume the session it created"
+
+# Only the host's agents start.
+rc=0; AGENT_RUN_AGENTS=copilot "$agent_run" start claude --cwd work -- x 2>/dev/null || rc=$?
+[ "$rc" = 2 ] || fail "an agent outside the host's list started"
 
 echo "agent-run: all behaviour checks passed"

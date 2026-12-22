@@ -39,3 +39,4 @@ sequenceDiagram
 - Delegates can do anything the owner's account can, so review and merge gates (CI, branch policies) are the safety net.
 - Delegate conversations accumulate in each CLI's history under `delegate:` / `review:` names; they are kept.
 - `checks.x86_64-linux.agent-run` tests the launcher with stub CLIs: marker, no API keys, detached start, session saved before the end and on stop, per-CLI resume flags, separate conversations per job, bounded wait, fallback and reviewer choice.
+- Each profile lists its agents in `autonix.agents` (default: Copilot only); `agent-run` uses only those, and `checks.x86_64-linux.agent-profiles` fails when a host installs an agent CLI its profile does not list. On a Copilot-only host, reviews come from Copilot's Claude, GPT and Gemini models, so they keep three families without another provider.
