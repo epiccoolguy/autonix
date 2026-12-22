@@ -29,7 +29,7 @@ usage:
   agent-run start <agent> --resume <job> -- <follow-up>
   agent-run wait <job>... [--timeout SECONDS]
   agent-run review --from <agent> [--base REF] [--cwd DIR] [--risk TEXT]
-  agent-run list | stop <job> | doctor
+  agent-run list | stop <job> | doctor | gc [--days 14]
 agents: claude codex gemini mistral copilot; this host: $agents
 EOF
   exit 2
@@ -352,6 +352,27 @@ stop() {
   echo 143 >"$dir/status"
 }
 
+# gc [--days N]: forget jobs that finished, or whose worker died, over N days ago (a running job
+# has no status file). The agents keep their conversations.
+gc() {
+  local days=14 f dir
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --days) days=$(value "$@"); shift 2 ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [[ $days =~ ^[0-9]+$ ]] || die "--days needs a number"
+  [ -d "$state" ] || return 0
+  find "$state" -mindepth 2 -maxdepth 2 \( -name status -o -name pid \) -mmin "+$((days * 1440))" -print0 |
+    while IFS= read -r -d '' f; do
+      dir=${f%/*}
+      # Recheck now: a resume may have restarted the job since find saw it.
+      if [ -e "$dir/status" ]; then [ "$f" = "$dir/status" ] || continue; else alive "$dir" && continue; fi
+      [ -n "$(find "$f" -mmin "+$((days * 1440))")" ] && rm -rf -- "$dir"
+    done
+}
+
 doctor() {
   local a k bad=0
   for k in "${api_keys[@]}"; do
@@ -380,6 +401,7 @@ case $sub in
   list) list ;;
   stop) stop "$@" ;;
   doctor) doctor ;;
+  gc) gc "$@" ;;
   _run) _run "$@" ;;
   *) usage ;;
 esac

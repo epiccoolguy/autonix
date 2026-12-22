@@ -1,6 +1,6 @@
 # Agent Instruction Files
 
-- The global rules are nix-managed: edit `home/AGENTS.md` (root) and `home/agents/*.md` (these linked files) inside the active nix-darwin worktree. After merging and updating the main checkout (`/etc/nix-darwin`; `/etc/nixos` on NixOS), hand the system switch to the user. Deployed copies (`~/AGENTS.md`, `~/.config/agents/`, and the Claude, Codex, Copilot, and Gemini configs generated from them) are read-only - never edit them.
+- The global rules are nix-managed: edit `home/AGENTS.md` (root) and `home/agents/*.md` (these linked files) inside the active nix-darwin worktree. After merging, check the main checkout (`/etc/nix-darwin`; `/etc/nixos` on NixOS) is clean and on `master`, update it with `pull --ff-only`, then run `switch` yourself if `sudo -n true` succeeds, otherwise hand it to the user. Deployed copies (`~/AGENTS.md`, `~/.config/agents/`, and the Claude, Codex, Copilot, and Gemini configs generated from them) are read-only - never edit them.
 - Claude-only rules live in `home/claude/CLAUDE.md`, Codex-only rules in `home/codex/AGENTS.md` (appended on personal hosts) and Gemini-only rules in `home/antigravity/GEMINI.md`.
 - Shared skills live in `home/skills/<name>/` (linked per skill into `~/.claude/skills` and `~/.agents/skills` from `home/common.nix`, and `~/.gemini/config/skills` from `home/miguel.nix`; a skill's root `evals/` stays in the repo and is filtered out of the deployed copy).
 - Use `AGENTS.md` for shared repository instructions; keep agent-specific rules in that agent's instruction file.

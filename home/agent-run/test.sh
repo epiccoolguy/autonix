@@ -219,4 +219,25 @@ calls copilot | grep -cx >/dev/null -- --resume || fail "copilot retry did not r
 rc=0; AGENT_RUN_AGENTS=copilot "$agent_run" start claude --cwd work -- x 2>/dev/null || rc=$?
 [ "$rc" = 2 ] || fail "an agent outside the host's list started"
 
+# gc forgets old finished jobs only.
+old=$("$agent_run" start claude --cwd work -- x)
+"$agent_run" wait "$old" --timeout 20 >/dev/null
+touch -d '30 days ago' "state/$old/status"
+new=$("$agent_run" start claude --cwd work -- y)
+"$agent_run" wait "$new" --timeout 20 >/dev/null
+"$agent_run" gc
+[ ! -e "state/$old" ] && [ -e "state/$new" ] || fail "gc removed the wrong jobs"
+# A long-dead worker's job goes; a long-running live one stays.
+sleep 0 & dead=$!; wait "$dead"
+for j in dead live; do
+  mkdir -p "state/$j" && echo claude >"state/$j/agent" && echo "$PWD" >"state/$j/cwd"
+done
+echo "$dead" >state/dead/pid && echo $$ >state/live/pid
+touch -d '30 days ago' state/dead/pid state/live/pid
+"$agent_run" gc
+[ ! -e state/dead ] && [ -e state/live ] || fail "gc misjudged unfinished jobs"
+rm -rf state/live
+rc=0; "$agent_run" gc --bogus 2>/dev/null || rc=$?
+[ "$rc" = 2 ] || fail "gc accepted an unknown option"
+
 echo "agent-run: all behaviour checks passed"

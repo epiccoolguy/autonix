@@ -18,6 +18,5 @@ Cross-cutting decisions are recorded in `docs/adr/`; read the matching record be
 
 ## Commands
 
-- Applying (`switch`: `darwin-rebuild` on macOS, `nixos-rebuild` on NixOS) needs sudo - hand it to me.
-- `switch` builds the main checkout (`/etc/nix-darwin` on macOS, `/etc/nixos` on NixOS: each rebuild tool's default), not the checkout you work in: after a merge, `git -C` it `pull --ff-only` before handing it over.
+- Apply merged changes yourself: check the main checkout (`/etc/nix-darwin` on macOS, `/etc/nixos` on NixOS: each rebuild tool's default) is clean and on `master` (`git -C <it> status`; if not, stop and tell me), `pull --ff-only` it, then run `switch` with no arguments if `sudo -n true` succeeds; otherwise hand `switch` to me. It activates whatever that checkout holds, as root. It builds that checkout, not the one you work in.
 - Don't run `nix flake update` unprompted; a daily workflow bumps inputs.
