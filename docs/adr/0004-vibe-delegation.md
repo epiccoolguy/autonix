@@ -1,6 +1,6 @@
 # 0004. Vibe cross-agent delegation
 
-Status: accepted
+Status: superseded by [0005](0005-agent-run.md)
 
 ## Context
 

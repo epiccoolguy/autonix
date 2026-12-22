@@ -293,13 +293,10 @@ in
   );
 
   home.file = {
-    # Headless delegates inherit this file too; vibe/AGENTS.md carries the main-session guard.
     ".vibe/AGENTS.md".text = builtins.concatStringsSep "\n" [
       (builtins.readFile ./AGENTS.md)
       (builtins.readFile ./vibe/AGENTS.md)
     ];
-    ".vibe/delegation.md".source = ./vibe/delegation.md;
-    ".vibe/delegates/codex".source = "${inputs.codex-plugin-cc}/plugins/codex";
 
     # Antigravity loads global AGENTS.md and GEMINI.md cumulatively and deduplicates by
     # resolved path; linking ~/.gemini/{AGENTS,GEMINI}.md to ~/.gemini/config/ covers both
@@ -312,7 +309,6 @@ in
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.gemini/config/GEMINI.md";
 
     ".codex/AGENTS.md".text = lib.mkAfter (builtins.readFile ./codex/AGENTS.md);
-    ".codex/claude-review.sh".source = ./codex/claude-review.sh;
   }
   // lib.mapAttrs' (
     name: source: lib.nameValuePair ".gemini/config/skills/${name}" { inherit source; }

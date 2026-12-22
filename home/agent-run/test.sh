@@ -1,0 +1,181 @@
+# Behaviour test for agent-run with stub agent CLIs. Usage: agent-run-test.sh <agent-run>
+set -euo pipefail
+agent_run=$1
+export HOME=$PWD AGENT_RUN_HOME=$PWD/state ANTHROPIC_API_KEY=leak OPENAI_API_KEY=leak
+mkdir -p bin calls work
+export PATH=$PWD/bin:$PATH
+
+# Each stub logs its arguments and whether an API key leaked, then answers in its CLI's format.
+stub() {
+  cat >"bin/$1" <<EOF
+#!$(command -v bash)
+name=$1
+$(cat)
+EOF
+  chmod +x "bin/$1"
+}
+common='printf "%s\n" "$@" >"$HOME/calls/$name.$$"; pwd >"$HOME/calls/$name.cwd"; [ -z "${ANTHROPIC_API_KEY:-}${OPENAI_API_KEY:-}" ] || echo leaked >>"$HOME/calls/$name.$$"
+if [ -n "${STUB_FAIL:-}" ] && [ "$STUB_FAIL" = "$name" ]; then echo "You have hit your usage limit" >&2; exit 1; fi'
+stub claude <<EOF
+$common
+if [ -n "\${STUB_BADANSWER:-}" ]; then
+  echo '{"type":"result","is_error":false,"result":"fixed the 429 quota handling, unauthorized users too"}'; exit 1
+fi
+echo '{"type":"result","is_error":false,"result":"claude-answer"}'
+EOF
+stub vibe <<EOF
+$common
+echo vibe-answer
+EOF
+stub codex <<EOF
+$common
+out=; while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
+echo '{"type":"thread.started","thread_id":"codex-thread-1"}'
+if [ -n "\${STUB_CRASH:-}" ]; then
+  echo '{"type":"item.completed","item":{"type":"command_execution","aggregated_output":"if status == 429: quota exhausted"}}'
+  echo "segfault" >&2; exit 3
+fi
+echo codex-answer >"\$out"
+EOF
+stub agy <<EOF
+[ "\$1" != login ] || exit 0
+$common
+echo \$\$ >"\$HOME/calls/agy.pid"
+echo '{"event":"init","conversation_id":"agy-conv-1"}'
+sleep "\${STUB_SLEEP:-0}"
+if [ -n "\${STUB_EMPTYID:-}" ]; then echo '{"event":"result","result":{"conversation_id":"","status":"ERROR"}}'; exit 1; fi
+echo '{"event":"result","conversation_id":"agy-conv-1","result":{"response":"agy-answer\\nsecond line\\n"}}'
+EOF
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+calls() { cat calls/"$1".*; }
+reset() { rm -f calls/*.*; }
+
+# A job runs detached, gets the delegate marker, no API keys, and a saved conversation.
+job=$("$agent_run" start claude --cwd work -- "do the thing")
+out=$("$agent_run" wait "$job" --timeout 20)
+grep -q claude-answer <<<"$out" || fail "claude answer missing: $out"
+calls claude | grep -c >/dev/null -- '--permission-mode' || fail "claude not started without prompts"
+calls claude | grep -c >/dev/null '^You are a delegate' || fail "delegate marker missing"
+! calls claude | grep -c >/dev/null leaked || fail "API key reached the delegate"
+session=$(cat "state/$job/session")
+calls claude | grep -cx >/dev/null -- "$session" || fail "claude session id not passed"
+
+# Resume continues exactly that conversation.
+reset
+"$agent_run" start claude --resume "$job" -- "follow up" >/dev/null
+"$agent_run" wait "$job" --timeout 20 >/dev/null
+calls claude | grep -A1 -x -- --resume | grep -cx >/dev/null -- "$session" || fail "claude resume lost the session"
+
+# Two jobs in one worktree keep separate conversations.
+a=$("$agent_run" start claude --cwd work -- one)
+b=$("$agent_run" start claude --cwd work -- two)
+"$agent_run" wait "$a" --timeout 20 >/dev/null
+"$agent_run" wait "$b" --timeout 20 >/dev/null
+[ "$(cat "state/$a/session")" != "$(cat "state/$b/session")" ] || fail "jobs share a conversation"
+
+# Codex and Gemini report their own ids; resume passes them back.
+reset
+job=$("$agent_run" start codex --cwd work -- task)
+out=$("$agent_run" wait "$job" --timeout 20)
+grep -q codex-answer <<<"$out" || fail "codex answer missing: $out"
+[ "$(cat "state/$job/session")" = codex-thread-1 ] || fail "codex thread id not saved"
+"$agent_run" start codex --resume "$job" -- more >/dev/null
+"$agent_run" wait "$job" --timeout 20 >/dev/null
+calls codex | grep -A1 -x resume | grep -cx >/dev/null codex-thread-1 || fail "codex resume lost the thread"
+
+# The id is saved before the run ends, so a stopped job can still be resumed; wait times out.
+job=$(STUB_SLEEP=30 "$agent_run" start gemini --cwd work -- slow)
+for _ in $(seq 20); do [ -s "state/$job/session" ] && break; sleep 0.5; done
+[ "$(cat "state/$job/session")" = agy-conv-1 ] || fail "agy conversation id not saved while running"
+rc=0; "$agent_run" wait "$job" --timeout 1 >/dev/null || rc=$?
+[ "$rc" = 124 ] || fail "wait did not time out (rc $rc)"
+pid=$(cat "state/$job/pid")
+"$agent_run" stop "$job"
+sleep 1
+! kill -0 "$pid" 2>/dev/null || fail "stop left the worker running"
+! kill -0 "$(cat calls/agy.pid)" 2>/dev/null || fail "stop left the agent running"
+reset
+"$agent_run" start gemini --resume "$job" -- again >/dev/null
+out=$("$agent_run" wait "$job" --timeout 20)
+grep -q agy-answer <<<"$out" || fail "agy resume answer missing: $out"
+calls agy | grep -A1 -x -- --conversation | grep -cx >/dev/null agy-conv-1 || fail "agy resume lost the conversation"
+
+# Fallback moves to another family and records the skip.
+reset
+job=$(STUB_FAIL=codex "$agent_run" start codex --cwd work --fallback -- task)
+out=$("$agent_run" wait "$job" --timeout 20)
+grep -q "^codex skipped: You have hit your usage limit" <<<"$out" || fail "skip reason not reported: $out"
+grep -q claude-answer <<<"$out" || fail "fallback agent did not answer: $out"
+
+# Reviews go to the three other families.
+reset
+jobs=$("$agent_run" review --from mistral --base HEAD --cwd work)
+for j in $jobs; do "$agent_run" wait "$j" --timeout 20 >/dev/null; done
+[ "$(for j in $jobs; do cat "state/$j/agent"; done | sort | tr '\n' ' ')" = "claude codex gemini " ] ||
+  fail "review did not pick claude, codex and gemini"
+! ls calls/vibe.* 2>/dev/null || fail "review asked the caller's own family"
+
+# A reviewer with no spare family left still reports why it was skipped.
+reset
+jobs=$(STUB_FAIL=codex "$agent_run" review --from mistral --base HEAD --cwd work)
+out=$(for j in $jobs; do "$agent_run" wait "$j" --timeout 20 2>/dev/null || true; done)
+grep -q "^codex skipped:" <<<"$out" || fail "review skip not reported: $out"
+[ "$(grep -c claude-answer <<<"$out")" = 1 ] || fail "a fallback doubled up on a busy reviewer: $out"
+
+# Resuming from elsewhere keeps the job in its own worktree.
+reset
+mkdir -p work/sub
+job=$("$agent_run" start claude --cwd work/sub -- first)
+"$agent_run" wait "$job" --timeout 20 >/dev/null
+"$agent_run" start claude --resume "$job" -- again >/dev/null
+"$agent_run" wait --timeout 20 "$job" >/dev/null
+[ "$(cat calls/claude.cwd)" = "$PWD/work/sub" ] || fail "resume moved the job to $(cat calls/claude.cwd)"
+rc=0; "$agent_run" start codex --resume "$job" -- x 2>/dev/null || rc=$?
+[ "$rc" = 2 ] || fail "resume with another agent was accepted"
+
+# Bad invocations print usage instead of crashing.
+for args in "wait" "start" "start claude --model x -- brief" "wait $job --timeout" "stop" "stop nope" "review"; do
+  rc=0; "$agent_run" $args >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 2 ] || fail "'agent-run $args' exited $rc, not 2"
+done
+
+# A crash whose transcript merely mentions limits is a failure, not a skip.
+reset
+job=$(STUB_CRASH=1 "$agent_run" start codex --cwd work --fallback -- task)
+rc=0; out=$("$agent_run" wait "$job" --timeout 20 2>/dev/null) || rc=$?
+[ "$rc" = 3 ] || fail "crash exit not reported (rc $rc)"
+! grep -q skipped <<<"$out" || fail "a crash was treated as a usage limit: $out"
+
+# A worker killed without a result is reported dead, not running forever.
+job=$(STUB_SLEEP=30 "$agent_run" start gemini --cwd work -- slow)
+sleep 1
+kill -KILL -- "-$(cat "state/$job/pid")"
+rc=0; "$agent_run" wait "$job" --timeout 20 >/dev/null 2>&1 || rc=$?
+[ "$rc" = 1 ] || fail "dead worker not reported (rc $rc)"
+
+# wait reports every job it is given.
+a=$("$agent_run" start claude --cwd work -- one)
+b=$("$agent_run" start mistral --cwd work -- two)
+out=$("$agent_run" wait "$a" "$b" --timeout 20)
+grep -q claude-answer <<<"$out" && grep -q vibe-answer <<<"$out" || fail "wait dropped a job: $out"
+
+# An answer that discusses limits is not a usage limit.
+job=$(STUB_BADANSWER=1 "$agent_run" start claude --cwd work --fallback -- task)
+out=$("$agent_run" wait "$job" --timeout 20 2>/dev/null) || true
+! grep -q skipped <<<"$out" || fail "answer text was taken for a usage limit: $out"
+
+# A failed resume that reports an empty conversation id keeps the saved one.
+job=$("$agent_run" start gemini --cwd work -- task)
+"$agent_run" wait "$job" --timeout 20 >/dev/null
+STUB_EMPTYID=1 "$agent_run" start gemini --resume "$job" -- again >/dev/null
+"$agent_run" wait "$job" --timeout 20 >/dev/null 2>&1 || true
+[ "$(cat "state/$job/session")" = agy-conv-1 ] || fail "empty id replaced the conversation"
+
+# A reviewer that hits its limit falls back to the caller's family when no other is free.
+reset
+jobs=$(STUB_FAIL=codex "$agent_run" review --from mistral --base HEAD --cwd work)
+out=$("$agent_run" wait $jobs --timeout 20 2>/dev/null) || true
+grep -q "^codex skipped:" <<<"$out" && grep -q vibe-answer <<<"$out" || fail "review fallback did not run: $out"
+
+echo "agent-run: all behaviour checks passed"
