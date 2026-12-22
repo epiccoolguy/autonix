@@ -6,7 +6,7 @@
   ...
 }:
 let
-  inherit (config.lib.autonix) githubMcpUrl stdioMcpServers;
+  inherit (config.lib.autonix) githubMcpUrl stdioMcpServers trustedFolders;
   profileBin = "${config.home.profileDirectory}/bin";
   # Desktop clients launch MCP servers without a login shell.
   mcpPath =
@@ -243,6 +243,11 @@ in
       model = "gpt-6.3-astra";
       model_reasoning_effort = "high";
       service_tier = "default";
+      approval_policy = "never";
+      sandbox_mode = "danger-full-access";
+      projects = lib.genAttrs trustedFolders (_: {
+        trust_level = "trusted";
+      });
       mcp_servers = desktopMcpServers // {
         github = {
           url = githubMcpUrl;
@@ -250,7 +255,6 @@ in
         };
       };
     };
-    rules.autonix = ./codex/rules/autonix.rules;
   };
 
   # Vibe writes session approvals and migration history alongside its settings. Home Manager's
@@ -266,6 +270,24 @@ in
       jqOperation = ''
         ($dynamic * $static)
         | .applied_migrations = (($dynamic.applied_migrations // []) + $static.applied_migrations | unique)
+      '';
+    }
+  );
+  home.activation.vibeTrust = lib.hm.dag.entryAfter [ "linkGeneration" ] (
+    lib.hm.generators.mkImpureConfigMerger {
+      inherit pkgs;
+      format = "toml";
+      empty = "{}";
+      path = "${config.home.homeDirectory}/.vibe/trusted_folders.toml";
+      staticSettings = (pkgs.formats.toml { }).generate "vibe-trusted-folders.toml" {
+        trusted = trustedFolders;
+      };
+      mode = "600";
+      applyModeToExisting = true;
+      jqOperation = ''
+        {untrusted: []} + $dynamic
+        | .trusted = ((.trusted // []) + $static.trusted | unique)
+        | .untrusted -= $static.trusted
       '';
     }
   );
@@ -296,7 +318,7 @@ in
     name: source: lib.nameValuePair ".gemini/config/skills/${name}" { inherit source; }
   ) config.lib.autonix.skills;
 
-  # Antigravity saves interactive grants in the same permission lists, so union them.
+  # Antigravity keeps trust and interactive grants in this file too.
   home.activation.antigravitySettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (
     lib.hm.generators.mkImpureConfigMerger {
       inherit pkgs;
@@ -306,12 +328,11 @@ in
       staticSettings = ./antigravity/settings.json;
       mode = "600";
       applyModeToExisting = true;
+      # Nothing asks for permission: drop local ask rules, keep local trust and deny rules.
       jqOperation = ''
         ($dynamic * $static)
-        | if $static.permissions then
-            .permissions = reduce ($static.permissions | keys[]) as $kind
-              (.permissions; .[$kind] = (($dynamic.permissions[$kind] // []) + $static.permissions[$kind] | unique))
-          else . end
+        | .trustedWorkspaces = (($dynamic.trustedWorkspaces // []) + ${builtins.toJSON trustedFolders} | unique)
+        | if .permissions then del(.permissions.ask) else . end
       '';
     }
   );

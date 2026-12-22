@@ -239,10 +239,32 @@
                 jaq -e --arg effort ${nixpkgs.lib.escapeShellArg miguel.programs.claude-code.settings.effortLevel} \
                   '.effortLevel == $effort and .model == "local-model"' .claude/settings.json
                 jaq --from toml -e --arg model ${nixpkgs.lib.escapeShellArg miguel.programs.codex.settings.model} \
-                  '.model == $model and .tui.screen_reader_detection_done' "$CODEX_HOME/config.toml"
+                  '.model == $model and .tui.screen_reader_detection_done
+                    and .approval_policy == "never" and .sandbox_mode == "danger-full-access"
+                    and .projects["/etc/nixos"].trust_level == "trusted"' "$CODEX_HOME/config.toml"
                 jaq --from toml -e --arg model ${nixpkgs.lib.escapeShellArg vibe.active_model} \
                   '.active_model == $model and .tools.bash.allowlist_extra == ["local"]
+                    and .default_approval_policy == "auto-approve"
                     and (.applied_migrations | index("local-migration") != null)' .vibe/config.toml
+                printf 'trusted = ["/local"]\nuntrusted = ["/bad", "/etc/nixos"]\n' > .vibe/trusted_folders.toml
+                ${activate home.activation.vibeTrust}
+                test "$(stat -c %a .vibe/trusted_folders.toml)" = 600
+                jaq --from toml -e '(.trusted | index("/local") != null and index("/etc/nixos") != null)
+                  and .untrusted == ["/bad"]' .vibe/trusted_folders.toml
+                mkdir -p .copilot
+                printf '// managed by Copilot\n{"trustedFolders": ["/local"], "model": "local",}\n' > .copilot/config.json
+                echo '{"theme": "dark"}' > .copilot/settings.json
+                echo '{"projects": {"/local": {"allowedTools": ["x"]}}, "numStartups": 3}' > .claude.json
+                ${activate home.activation.githubCopilotCliSettings}
+                ${activate home.activation.githubCopilotCliTrustedFolders}
+                ${activate home.activation.claudeTrust}
+                jaq -e '.defaultPermissionMode == "allow-all" and .theme == "dark"' .copilot/settings.json
+                jaq -e '.model == "local" and (.trustedFolders | index("/local") != null and index("/etc/nixos") != null)' \
+                  .copilot/config.json
+                test "$(stat -c %a .claude.json)" = 600
+                jaq -e '.numStartups == 3 and .projects["/local"].allowedTools == ["x"]
+                  and .projects["/etc/nixos"].hasTrustDialogAccepted' .claude.json
+                jaq -e '.permissions.ask == [] and .permissions.defaultMode == "bypassPermissions"' .claude/settings.json
                 run() { "$@"; }
                 ${home.activation.antigravityMcp.data}
                 codex mcp list --json | jq -r 'map(select(.enabled).name) | sort[]' > codex
@@ -258,18 +280,6 @@
                 cmp -n "$(wc -c < ${./home/AGENTS.md})" ${./home/AGENTS.md} "$instructions"
                 bash -n ${home.file.".codex/claude-review.sh".source}
 
-                rules=${home.file.".codex/rules/autonix.rules".source}
-                codex execpolicy check -r "$rules" -- bash ${home.homeDirectory}/.codex/claude-review.sh HEAD | jq -e '.decision == "allow"'
-                codex execpolicy check -r "$rules" -- bash ./claude-review.sh HEAD | jq -e '.decision != "allow"'
-                plugins=${home.homeDirectory}/.claude/plugins/marketplaces
-                for runner in "$plugins/gemini-plugin-cc/plugins/gemini/scripts/agy-run.sh" "$plugins/mistral-plugin-cc/plugins/mistral/scripts/vibe-run.sh"; do
-                  codex execpolicy check -r "$rules" -- bash "$runner" review --background --base HEAD | jq -e '.decision == "allow"'
-                  codex execpolicy check -r "$rules" -- bash "$runner" task --fresh --write brief | jq -e '.decision == "allow"'
-                  codex execpolicy check -r "$rules" -- bash "$runner" task brief | jq -e '.decision != "allow"'
-                done
-                codex execpolicy check -r "$rules" -- git push -u -- origin HEAD | jq -e '.decision == "allow"'
-                codex execpolicy check -r "$rules" -- git push --force origin HEAD | jq -e '.decision != "allow"'
-                codex execpolicy check -r "$rules" -- git push origin HEAD -f | jq -e '.decision != "allow"'
                 touch "$out"
               '';
           antigravity-settings =
@@ -293,10 +303,11 @@
                 cat > "$settings" <<'EOF'
                 {
                   "model": "old-model",
-                  "toolPermission": "always-proceed",
+                  "toolPermission": "request-review",
                   "trustedWorkspaces": ["/tmp/local-ws"],
                   "permissions": {
                     "allow": ["command(local-only)"],
+                    "ask": ["command(gh secret)"],
                     "deny": ["command(rm -rf)"]
                   }
                 }
@@ -308,13 +319,15 @@
                 jq -e --arg m ${nixpkgs.lib.escapeShellArg managedModel} '
                   .model == $m and
                   .toolPermission == "always-proceed" and
-                  .trustedWorkspaces == ["/tmp/local-ws"] and
-                  (.permissions.allow | index("command(local-only)") != null) and
-                  (.permissions.allow | index("read_file(/nix)") != null) and
-                  (.permissions.allow | index("mcp(argocd/*)") != null) and
-                  (.permissions.ask | index("command(gh secret)") != null) and
+                  (.trustedWorkspaces | index("/tmp/local-ws") != null and index("/etc/nixos") != null) and
+                  .permissions.allow == ["command(local-only)"] and
+                  (.permissions | has("ask") | not) and
                   .permissions.deny == ["command(rm -rf)"]
                 ' "$settings" >/dev/null
+
+                echo '{}' > "$settings"
+                ${activate}
+                jq -e '.toolPermission == "always-proceed" and (has("permissions") | not)' "$settings" >/dev/null
                 touch "$out"
               '';
           vibe-delegation =

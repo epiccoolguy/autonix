@@ -107,6 +107,13 @@ in
 {
   lib.autonix = {
     inherit repo githubMcpUrl stdioMcpServers;
+    # Folders every agent trusts without asking, on top of each machine's own trust list.
+    trustedFolders = [
+      config.home.homeDirectory
+      "/etc/nixos"
+      "/etc/nix-darwin"
+      "/private/etc/nix-darwin"
+    ];
     skills = {
       simple-code = simpleCodeSkill;
       simple-architecture = simpleArchitectureSkill;
@@ -652,13 +659,40 @@ in
     ".claude/CLAUDE.md".source = ./claude/CLAUDE.md;
     ".claude/agents/code-reviewer.md".source = ./claude/agents/code-reviewer.md;
     ".codex/AGENTS.md".text = builtins.readFile ./AGENTS.md;
-    ".copilot/copilot-instructions.md".source = ./AGENTS.md;
 
     ".claude/statusline.sh".source =
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/statusline.sh";
     ".claude/codex-broker-gc.sh".source =
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/codex-broker-gc.sh";
   };
+
+  # Copilot runs without permission prompts and trusts the shared folders.
+  programs.github-copilot-cli = {
+    enable = true;
+    package = null;
+    mutableSettings = true;
+    context = ./AGENTS.md;
+    settings.defaultPermissionMode = "allow-all";
+    inherit (config.lib.autonix) trustedFolders;
+  };
+
+  # Claude keeps folder trust in ~/.claude.json, next to its other local state.
+  home.activation.claudeTrust = lib.hm.dag.entryAfter [ "linkGeneration" ] (
+    lib.hm.generators.mkImpureConfigMerger {
+      inherit pkgs;
+      format = "json";
+      empty = "{}";
+      path = "${config.home.homeDirectory}/.claude.json";
+      staticSettings = (pkgs.formats.json { }).generate "claude-trust.json" {
+        projects = lib.genAttrs config.lib.autonix.trustedFolders (_: {
+          hasTrustDialogAccepted = true;
+        });
+      };
+      mode = "600";
+      applyModeToExisting = true;
+      jqOperation = "$dynamic * $static";
+    }
+  );
 
   # Global virtual store: worktree node_modules become symlinks into one shared
   # store, so parallel agent worktrees install near-instantly.

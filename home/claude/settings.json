@@ -46,11 +46,7 @@
       "WebFetch",
       "WebSearch"
     ],
-    "ask": [
-      "Bash(gh repo delete:*)",
-      "Bash(gh secret:*)",
-      "Bash(gh auth:*)"
-    ],
+    "ask": [],
     "defaultMode": "bypassPermissions"
   },
   "fallbackModel": [
