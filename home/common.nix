@@ -69,19 +69,6 @@ let
     '';
   };
 
-  # Starts, follows and resumes delegate agents; see home/agents/delegation.md.
-  agentRun = pkgs.writeShellApplication {
-    name = "agent-run";
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.git
-      pkgs.gnugrep
-      pkgs.gnused
-      pkgs.jq
-    ];
-    text = builtins.readFile ./agent-run/agent-run.sh;
-  };
-
   profileBin = "${config.home.profileDirectory}/bin";
   githubMcpUrl = "https://api.githubcopilot.com/mcp";
   stdioMcpServers = {
@@ -118,13 +105,10 @@ let
   };
 in
 {
+  imports = [ ./agent-run ];
+
   lib.autonix = {
-    inherit
-      repo
-      githubMcpUrl
-      stdioMcpServers
-      agentRun
-      ;
+    inherit repo githubMcpUrl stdioMcpServers;
     # Folders every agent trusts without asking, on top of each machine's own trust list.
     trustedFolders = [
       config.home.homeDirectory
@@ -152,7 +136,6 @@ in
   home.packages =
     with pkgs;
     [
-      agentRun
       argocdMcp
       githubMcpHeaders
       ansible
@@ -690,7 +673,7 @@ in
     enable = true;
     package = null;
     mutableSettings = true;
-    context = ./AGENTS.md;
+    context = builtins.readFile ./AGENTS.md + "\n" + builtins.readFile ./copilot/AGENTS.md;
     settings.defaultPermissionMode = "allow-all";
     inherit (config.lib.autonix) trustedFolders;
   };

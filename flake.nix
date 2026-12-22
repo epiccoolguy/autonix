@@ -329,6 +329,44 @@
                 jq -e '.toolPermission == "always-proceed" and (has("permissions") | not)' "$settings" >/dev/null
                 touch "$out"
               '';
+          # Every host installs only the agent CLIs its profile's autonix.agents enables.
+          agent-profiles =
+            let
+              inherit (nixpkgs) lib;
+              pkgs = nixpkgs.legacyPackages.x86_64-linux;
+              clis = {
+                claude-code = "claude";
+                "claude-code@latest" = "claude";
+                codex = "codex";
+                antigravity-cli = "gemini";
+                mistral-vibe = "mistral";
+                copilot-cli = "copilot";
+              };
+              installed =
+                c:
+                map (n: clis.${n}) (
+                  lib.filter (n: n != null && clis ? ${n}) (
+                    map (x: x.name or x) (c.homebrew.casks or [ ] ++ c.homebrew.brews or [ ])
+                    ++ map (p: p.pname or null) (
+                      c.environment.systemPackages
+                      ++ lib.concatMap (u: u.home.packages) (lib.attrValues c.home-manager.users)
+                    )
+                  )
+                );
+              extra = lib.concatLists (
+                lib.mapAttrsToList (
+                  host: h:
+                  let
+                    enabled = lib.concatMap (u: u.autonix.agents) (lib.attrValues h.config.home-manager.users);
+                  in
+                  map (a: "${host} installs ${a}, which its profile does not enable") (
+                    lib.subtractLists enabled (installed h.config)
+                  )
+                ) (self.darwinConfigurations // self.nixosConfigurations)
+              );
+            in
+            assert lib.assertMsg (extra == [ ]) (lib.concatStringsSep "; " extra);
+            pkgs.runCommand "agent-profiles" { } "touch $out";
           agent-run =
             let
               pkgs = nixpkgs.legacyPackages.x86_64-linux;

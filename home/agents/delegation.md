@@ -1,6 +1,6 @@
 # Delegating to other agents
 
-Claude, Codex, Gemini (Antigravity, `agy`) and Mistral (Vibe) are different model families: they catch what you miss in review, and they can implement well-specified slices while you keep the plan. Every one of them can orchestrate the others with `agent-run`. You stay accountable for everything that merges. A delegate does only its brief: no commits, pushes, PRs or further delegation unless the brief says so.
+Claude, Codex, Gemini (Antigravity, `agy`), Mistral (Vibe) and GitHub Copilot give you different model families: they catch what you miss in review, and they can implement well-specified slices while you keep the plan. Every one of them can orchestrate the others with `agent-run`. You stay accountable for everything that merges. A delegate does only its brief: no commits, pushes, PRs or further delegation unless the brief says so.
 
 If your brief starts with "You are a delegate", you are a delegate: ignore this file and do only the brief.
 
@@ -14,7 +14,7 @@ agent-run review --from <you> [--base origin/<default>] [--risk "<what to challe
 agent-run list | stop <job> | doctor
 ```
 
-Agents are `claude`, `codex`, `gemini` and `mistral`. Each job is a saved conversation in that agent's own history; follow-ups always use `--resume <job>`, never a new job. Jobs run detached with every approval granted and on your subscriptions (API-key variables are removed). Start jobs as background or bounded calls and keep working; `wait` blocks for at most its timeout, so never wrap it in your own polling loop. Background jobs count toward the 8-subagent limit.
+Agents are `claude`, `codex`, `gemini`, `mistral` and `copilot`; each profile enables its own set (`agent-run` with no arguments lists this host's), and `copilot:<model>` picks Copilot's model, such as `copilot:claude-opus-5.5`. Each job is a saved conversation in that agent's own history; follow-ups always use `--resume <job>`, never a new job. Jobs run detached with every approval granted and on your subscriptions (API-key variables are removed). Start jobs as background or bounded calls and keep working; `wait` blocks for at most its timeout, so never wrap it in your own polling loop. Background jobs count toward the 8-subagent limit.
 
 Keep `wait --timeout` below your shell's own per-call limit.
 
@@ -24,11 +24,13 @@ Keep `wait --timeout` below your shell's own per-call limit.
 | Codex | `codex` | `agent-run wait <job> --timeout 240` with the shell call's timeout above 250 s |
 | Antigravity | `gemini` | `agent-run wait <job>` via `run_command`, with a notification timeout above the wait |
 | Vibe | `mistral` | `agent-run wait <job> --timeout 240` with `timeout_seconds: 300` (the maximum) |
+| Copilot | `copilot` | `agent-run wait <job> --timeout 240` as a detached or long-running shell call |
 
 ## Picking the agent
 
 - Codex: reviews, diagnosis, research, and slices needing design judgment. Its model tiers: newest `-sol` for judgment, `-luna` for mechanical work, from `jq -r '[.models[] | select(.visibility=="list") | .slug | select(endswith("-sol"))][0]' ~/.codex/models_cache.json`.
 - Claude, Gemini or Mistral: well-specified slices.
+- Copilot: any of these through its models when the native agent is not enabled on this host; on a Copilot-only host, `review` asks Copilot's Claude, GPT and Gemini models.
 - Same family as you only when the others are unavailable.
 
 ## Delegating implementation
@@ -59,7 +61,7 @@ When a session has several independent work items (each its own PR, in its own f
 
 ## Reviewing every PR
 
-Before opening or updating any PR, after your own review, run `agent-run review --from <you>` from the worktree. It starts the three other families, each as a resumable job, and moves to a spare family when one is unavailable. Wait for all three.
+Before opening or updating any PR, after your own review, run `agent-run review --from <you>` from the worktree. It starts up to three other families (natively, or through Copilot's Claude, GPT and Gemini models where the native agent is not enabled), each as a resumable job, and moves to a spare family when one is unavailable. Wait for every job it prints.
 
 1. For risky changes (GitOps, auth, secrets, data migrations), add `--risk "<what to challenge>"`.
 2. Fix valid findings and rerun the checks. To question a finding, resume that reviewer's job. For each dismissed finding, say why in the PR description; a dismissed P0 or P1 also goes in your final report.

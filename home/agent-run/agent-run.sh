@@ -3,9 +3,19 @@
 
 state=${AGENT_RUN_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/agent-run}
 families=(claude codex gemini mistral)
+# The host's agents (set by the Nix module); AGENT_RUN_AGENTS overrides them.
+agents=${AGENT_RUN_AGENTS:-${host_agents-${families[*]} copilot}}
+# Copilot's model for each family, so a Copilot-only host still gets reviews from three families.
+copilot_model() {
+  case $1 in
+    claude) echo claude-opus-5.5 ;;
+    codex) echo gpt-6.2-sol ;;
+    gemini) echo gemini-4-carbon ;;
+  esac
+}
 api_keys=(ANTHROPIC_API_KEY OPENAI_API_KEY CODEX_API_KEY MISTRAL_API_KEY GEMINI_API_KEY GOOGLE_API_KEY)
 marker="You are a delegate: do only this brief. Do not start other agents, delegates or reviews, and do not commit, push or open pull requests unless the brief says so."
-limits='(usage|rate)[ _-]?limit|quota|exhausted|(status|code|error|http)[^0-9]{0,12}429|429 too many|unauthori[sz]ed|not (logged|signed) in|log ?in again|authentication (required|failed)|missing [a-z0-9_]*api_key'
+limits='(usage|rate)[ _-]?limit|quota|exhausted|(status|code|error|http)[^0-9]{0,12}429|429 too many|unauthori[sz]ed|not (logged|signed) in|log ?in again|authentication (required|failed)|no authentication information|not authenticated|missing [a-z0-9_]*api_key'
 
 die() {
   echo "agent-run: $*" >&2
@@ -13,14 +23,14 @@ die() {
 }
 
 usage() {
-  cat >&2 <<'EOF'
+  cat >&2 <<EOF
 usage:
   agent-run start <agent>[:<model>] [--cwd DIR] [--name NAME] [--fallback] -- <brief>
   agent-run start <agent> --resume <job> -- <follow-up>
   agent-run wait <job>... [--timeout SECONDS]
   agent-run review --from <agent> [--base REF] [--cwd DIR] [--risk TEXT]
   agent-run list | stop <job> | doctor
-agents: claude codex gemini mistral
+agents: claude codex gemini mistral copilot; this host: $agents
 EOF
   exit 2
 }
@@ -33,7 +43,7 @@ value() {
 
 enabled() {
   local a
-  for a in ${AGENT_RUN_AGENTS:-${families[*]}}; do
+  for a in $agents; do
     command -v "$(cli "$a")" >/dev/null && echo "$a"
   done
 }
@@ -42,8 +52,8 @@ cli() {
   case $1 in
     gemini) echo agy ;;
     mistral) echo vibe ;;
-    claude | codex) echo "$1" ;;
-    *) die "unknown agent: $1 (claude, codex, gemini or mistral)" ;;
+    claude | codex | copilot) echo "$1" ;;
+    *) die "unknown agent: $1 (claude, codex, gemini, mistral or copilot)" ;;
   esac
 }
 
@@ -78,6 +88,20 @@ _exec() {
       if [ -n "$resume" ]; then cmd+=(--resume "$session"); else cmd+=(--session-id "$session"); fi
       [ -n "$resume" ] || [ -z "$model" ] || cmd+=(--model "$model")
       "${cmd[@]}" -p "$prompt" >"$dir/out" 2>"$dir/err" || rc=$?
+      ;;
+    copilot)
+      [ -n "$session" ] || { session=$(uuid); echo "$session" >"$dir/session"; }
+      cmd=(copilot -p "$prompt" --yolo --no-ask-user -s)
+      if [ -n "$resume" ]; then cmd+=(--resume "$session"); else cmd+=(--session-id "$session" -n "$(<"$dir/name")"); fi
+      [ -z "$model" ] || cmd+=(--model "$model")
+      "${cmd[@]}" >"$dir/out" 2>"$dir/err" || rc=$?
+      # Which models Copilot serves depends on the plan and the org's policy; let it pick instead.
+      if [ "$rc" != 0 ] && [ -n "$model" ] && grep -qF "Model \"$model\" is not available" "$dir/err"; then
+        echo "copilot:$model is not available on this account; retried with Copilot's automatic model" >>"$dir/skipped"
+        echo copilot:auto >"$dir/agent"
+        rc=0
+        copilot -p "$prompt" --yolo --no-ask-user -s --resume "$session" --model auto >"$dir/out" 2>"$dir/err" || rc=$?
+      fi
       ;;
     codex)
       cmd=(codex exec)
@@ -171,6 +195,7 @@ start() {
   [ -n "$brief" ] || die "no brief given"
   [ -z "$cwd" ] || cwd=$(cd "$cwd" && pwd) || die "no such directory: $cwd"
 
+  case " $agents " in *" ${agent%%:*} "*) ;; *) die "${agent%%:*} is not enabled on this host (enabled: $agents)" ;; esac
   if [ -n "$resume" ]; then
     job=$resume
     dir=$state/$job
@@ -181,7 +206,7 @@ start() {
     rm -f "$dir/status" "$dir/skipped" "$dir/fallback"
     echo 1 >"$dir/resume"
   else
-    job=$(date +%Y%m%d-%H%M%S)-${agent%%:*}-$RANDOM
+    job=$(date +%Y%m%d-%H%M%S)-${agent%%:*}-$(uuid | cut -c1-8)
     dir=$state/$job
     mkdir -p "$dir"
     echo "$agent" >"$dir/agent"
@@ -193,7 +218,10 @@ start() {
         for a in $(enabled); do
           case " ${agent%%:*} ${AGENT_RUN_FROM:-} ${AGENT_RUN_BUSY:-} " in *" $a "*) ;; *) echo "$a" ;; esac
         done
-        case " ${agent%%:*} ${AGENT_RUN_BUSY:-} " in *" ${AGENT_RUN_FROM:-none} "*) ;; *) [ -z "${AGENT_RUN_FROM:-}" ] || ! enabled | grep -qx "$AGENT_RUN_FROM" || echo "$AGENT_RUN_FROM" ;; esac
+        case " ${agent%%:*} ${AGENT_RUN_BUSY:-} " in
+          *" ${AGENT_RUN_FROM:-none} "*) ;;
+          *) [[ " $(enabled | tr '\n' ' ') " != *" ${AGENT_RUN_FROM:-none} "* ]] || echo "$AGENT_RUN_FROM" ;;
+        esac
       } >"$dir/fallback"
     fi
   fi
@@ -267,7 +295,7 @@ default_base() {
 }
 
 review() {
-  local from="" base="" cwd=$PWD risk="" brief a others=()
+  local from="" base="" cwd=$PWD risk="" brief a have others=()
   while [ $# -gt 0 ]; do
     case $1 in
       --from) from=$(value "$@"); shift 2 ;;
@@ -282,11 +310,20 @@ review() {
   [ -n "$base" ] || base=$(default_base "$cwd")
   brief="Review the changes on this branch against $base (\`git diff $base...HEAD\`, plus uncommitted changes if any). Read surrounding code as needed. Report only material defects, most severe first: P0-P3 severity, file:line, the defect, a concrete failure scenario and the fix. If there are none, say so. Do not edit files."
   [ -z "$risk" ] || brief+=" Act as an adversarial reviewer and challenge this risk: $risk"
-  for a in $(enabled); do [ "$a" = "$from" ] || others+=("$a"); done
+  # Each other family, natively or through Copilot's model for it.
+  have=" $(enabled | tr '\n' ' ')"
+  for a in "${families[@]}"; do
+    [ "$a" != "$from" ] || continue
+    if [[ $have == *" $a "* ]]; then
+      others+=("$a")
+    elif [[ $have == *" copilot "* ]] && [ -n "$(copilot_model "$a")" ]; then
+      others+=("copilot:$(copilot_model "$a")")
+    fi
+  done
   [ ${#others[@]} -gt 0 ] || die "no other agent is available to review"
   others=("${others[@]:0:3}")
   for a in "${others[@]}"; do
-    AGENT_RUN_FROM=$from AGENT_RUN_BUSY="${others[*]}" start "$a" --cwd "$cwd" --name "review:$from:$(basename "$cwd")" --fallback -- "$brief"
+    AGENT_RUN_FROM=$from AGENT_RUN_BUSY="$(printf '%s\n' "${others[@]}" | cut -d: -f1 | tr '\n' ' ')" start "$a" --cwd "$cwd" --name "review:$from:$(basename "$cwd")" --fallback -- "$brief"
   done
 }
 
@@ -320,11 +357,12 @@ doctor() {
   for k in "${api_keys[@]}"; do
     [ -z "${!k:-}" ] || { echo "$k is set: agents would bill per token instead of using your subscription"; bad=1; }
   done
-  for a in ${AGENT_RUN_AGENTS:-${families[*]}}; do
+  for a in $agents; do
     command -v "$(cli "$a")" >/dev/null || { echo "$a: $(cli "$a") is not installed"; bad=1; continue; }
     case $a in
       claude) claude auth status 2>/dev/null | jq -e '.loggedIn and .authMethod == "claude.ai"' >/dev/null || { echo "claude: not signed in with a subscription"; bad=1; } ;;
       codex) codex login status 2>&1 | grep -q ChatGPT || { echo "codex: not signed in with ChatGPT"; bad=1; } ;;
+      copilot) copilot sessions list --remote --limit 1 >/dev/null 2>&1 || { echo "copilot: not signed in (copilot login)"; bad=1; } ;;
       gemini) agy login --status >/dev/null 2>&1 || { echo "gemini: agy is not signed in"; bad=1; } ;;
       mistral) jq -e '.mechanism == "oidc"' "$HOME/.vibe/auth_mechanism.json" >/dev/null 2>&1 || { echo "mistral: not signed in with a Mistral account"; bad=1; } ;;
     esac

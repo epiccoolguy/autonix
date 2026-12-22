@@ -60,6 +60,14 @@ in
 {
   imports = [ ./common.nix ];
 
+  autonix.agents = [
+    "claude"
+    "codex"
+    "gemini"
+    "mistral"
+    "copilot"
+  ];
+
   home.username = "miguel";
   home.homeDirectory = "/Users/miguel";
 
