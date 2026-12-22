@@ -5,53 +5,6 @@ applied_migrations = [
     "bash_read_only_defaults_v1",
 ]
 
-[[mcp_servers]]
-name = "github"
-transport = "streamable-http"
-url = "https://api.githubcopilot.com/mcp"
-
-[mcp_servers.auth]
-type = "static"
-api_key_env = "GITHUB_PAT"
-
-[[mcp_servers]]
-name = "kubernetes"
-transport = "stdio"
-command = "/etc/profiles/per-user/miguel/bin/pnpx"
-args = [
-    "kubernetes-mcp-server@latest",
-    "--config",
-    "/Users/miguel/.config/kubernetes-mcp-server/config.toml",
-]
-
-[mcp_servers.env]
-PATH = "/etc/profiles/per-user/miguel/bin:/Users/miguel/.local/share/pnpm/bin:/usr/bin:/bin"
-
-[[mcp_servers]]
-name = "argocd"
-transport = "stdio"
-command = "/etc/profiles/per-user/miguel/bin/argocd-mcp"
-
-[mcp_servers.env]
-PATH = "/etc/profiles/per-user/miguel/bin:/Users/miguel/.local/share/pnpm/bin:/usr/bin:/bin"
-ARGOCD_BASE_URL = "https://argocd.mlzw.dev"
-
-[[mcp_servers]]
-name = "grafana"
-transport = "stdio"
-command = "/etc/profiles/per-user/miguel/bin/uvx"
-args = [
-    "mcp-grafana",
-    "-t",
-    "stdio",
-    "--disable-write",
-]
-
-[mcp_servers.env]
-PATH = "/etc/profiles/per-user/miguel/bin:/Users/miguel/.local/share/pnpm/bin:/usr/bin:/bin"
-GRAFANA_URL = "https://grafana.mlzw.dev"
-GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "/Users/miguel/.config/mcp/grafana-agent-ops-token"
-
 [[models]]
 thinking = "medium"
 alias = "mistral-large-4-0"
