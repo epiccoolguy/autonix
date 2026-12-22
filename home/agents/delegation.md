@@ -11,7 +11,7 @@ agent-run start <agent>[:<model>] --cwd <worktree> [--fallback] -- "<brief>"   #
 agent-run wait <job>... [--timeout 240]       # results in order, or "running" (exit 124): call again
 agent-run start <agent> --resume <job> -- "<follow-up>"   # same conversation
 agent-run review --from <you> [--base origin/<default>] [--risk "<what to challenge>"]
-agent-run list | stop <job> | doctor
+agent-run list | stop <job> | doctor | gc   # gc forgets jobs finished or dead for 14 days
 ```
 
 Agents are `claude`, `codex`, `gemini`, `mistral` and `copilot`; each profile enables its own set (`agent-run` with no arguments lists this host's), and `copilot:<model>` picks Copilot's model, such as `copilot:claude-opus-5.5`. Each job is a saved conversation in that agent's own history; follow-ups always use `--resume <job>`, never a new job. Jobs run detached with every approval granted and on your subscriptions (API-key variables are removed). Start jobs as background or bounded calls and keep working; `wait` blocks for at most its timeout, so never wrap it in your own polling loop. Background jobs count toward the 8-subagent limit.

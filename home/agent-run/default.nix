@@ -11,6 +11,7 @@ let
       pkgs.coreutils
       pkgs.git
       pkgs.gnugrep
+      pkgs.findutils
       pkgs.gnused
       pkgs.jq
     ];
