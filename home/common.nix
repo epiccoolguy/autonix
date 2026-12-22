@@ -69,6 +69,19 @@ let
     '';
   };
 
+  # Starts, follows and resumes delegate agents; see home/agents/delegation.md.
+  agentRun = pkgs.writeShellApplication {
+    name = "agent-run";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.jq
+    ];
+    text = builtins.readFile ./agent-run/agent-run.sh;
+  };
+
   profileBin = "${config.home.profileDirectory}/bin";
   githubMcpUrl = "https://api.githubcopilot.com/mcp";
   stdioMcpServers = {
@@ -106,7 +119,12 @@ let
 in
 {
   lib.autonix = {
-    inherit repo githubMcpUrl stdioMcpServers;
+    inherit
+      repo
+      githubMcpUrl
+      stdioMcpServers
+      agentRun
+      ;
     # Folders every agent trusts without asking, on top of each machine's own trust list.
     trustedFolders = [
       config.home.homeDirectory
@@ -134,6 +152,7 @@ in
   home.packages =
     with pkgs;
     [
+      agentRun
       argocdMcp
       githubMcpHeaders
       ansible

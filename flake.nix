@@ -276,9 +276,8 @@
                 diff -u claude vibe
 
                 instructions=${home.file.".codex/AGENTS.md".source}
-                grep -qF 'codex-delegation.md' "$instructions"
+                grep -qF 'agent-run --from` name is `codex`' "$instructions"
                 cmp -n "$(wc -c < ${./home/AGENTS.md})" ${./home/AGENTS.md} "$instructions"
-                bash -n ${home.file.".codex/claude-review.sh".source}
 
                 touch "$out"
               '';
@@ -330,36 +329,15 @@
                 jq -e '.toolPermission == "always-proceed" and (has("permissions") | not)' "$settings" >/dev/null
                 touch "$out"
               '';
-          vibe-delegation =
+          agent-run =
             let
               pkgs = nixpkgs.legacyPackages.x86_64-linux;
               miguel = self.nixosConfigurations.Miguels-Desktop.config.home-manager.users.miguel;
-              agents = pkgs.writeText "vibe-agents.md" miguel.home.file.".vibe/AGENTS.md".text;
             in
-            pkgs.runCommand "vibe-delegation-test"
-              {
-                nativeBuildInputs = [
-                  pkgs.gnugrep
-                  pkgs.jaq
-                ];
-              }
-              ''
-                set -euo pipefail
-                jaq --from toml -e 'has("default_agent") | not' ${./home/vibe/config.toml} >/dev/null
-                grep -F 'macOS, or NixOS-WSL' ${agents} >/dev/null
-                grep -F 'headless delegate' ${agents} >/dev/null
-                grep -F '~/.vibe/delegation.md' ${agents} >/dev/null
-                test -f ${miguel.home.file.".vibe/delegation.md".source}
-                test -f ${miguel.home.file.".vibe/delegates/codex".source}/scripts/codex-companion.mjs
-                grep -F 'process.start' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
-                grep -F 'DELEGATE_BRIEF' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
-                grep -F 'You are a headless delegate' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
-                grep -F 'task --read-only --fresh' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
-                grep -F 'background: true' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
-                grep -F '300 seconds' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
-                grep -F '560 seconds' ${miguel.home.file.".vibe/delegation.md".source} >/dev/null
-                touch "$out"
-              '';
+            pkgs.runCommand "agent-run-test" { } ''
+              bash ${./home/agent-run/test.sh} ${miguel.lib.autonix.agentRun}/bin/agent-run
+              touch "$out"
+            '';
         };
 
       formatter.aarch64-darwin = nixpkgs.legacyPackages.aarch64-darwin.nixfmt;

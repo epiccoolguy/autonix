@@ -63,6 +63,15 @@
             "command": "~/.claude/codex-broker-gc.sh"
           }
         ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"${AGENT_RUN_JOB:-}\" ] || ! command -v agent-run >/dev/null || agent-run doctor || true"
+          }
+        ]
       }
     ],
     "SessionEnd": [

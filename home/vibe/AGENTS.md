@@ -1,5 +1,3 @@
 # Vibe
 
-A headless delegate performs only its assigned brief and does not start another delegate, review, or session. The delegation rules in `~/.vibe/delegation.md` apply only to the interactive main session.
-
-In the interactive main session, read `~/.vibe/delegation.md` before planning multi-step implementation work and before opening or updating a PR. Keep the plan, integration, git, PR and deploy actions in the main session.
+Before planning multi-step implementation or opening or updating a PR, read `~/.config/agents/delegation.md`; your `agent-run --from` name is `mistral`. A brief that starts with "You are a delegate" overrides it: do only the brief.
