@@ -29,7 +29,7 @@ usage:
   agent-run start <agent> --resume <job> -- <follow-up>
   agent-run wait <job>... [--timeout SECONDS]
   agent-run review --from <agent> [--base REF] [--cwd DIR] [--risk TEXT]
-  agent-run list | stop <job> | doctor | gc [--days 14]
+  agent-run list [--running] | stop <job> | doctor | gc [--days 14]
 agents: claude codex gemini mistral copilot; this host: $agents
 EOF
   exit 2
@@ -327,11 +327,15 @@ review() {
   done
 }
 
+# list [--running]: every job, or only the running ones (cheap: finished jobs are skipped unread).
 list() {
-  local dir s
+  local dir s running=""
+  [ "${1:-}" != --running ] || running=1
   for dir in "$state"/*/; do
     [ -d "$dir" ] || continue
+    [ -z "$running" ] || [ ! -e "$dir/status" ] || continue
     if [ -e "$dir/status" ]; then s="exit $(<"$dir/status")"; elif alive "$dir"; then s=running; else s=dead; fi
+    [ -z "$running" ] || [ "$s" = running ] || continue
     printf '%s\t%s\t%s\t%s\t%s\n' "$(basename "$dir")" "$(<"$dir/agent")" "$s" "$(cat "$dir/session" 2>/dev/null)" "$(<"$dir/cwd")"
   done
 }
@@ -398,7 +402,7 @@ case $sub in
   start) start "$@" ;;
   wait) wait_jobs "$@" ;;
   review) review "$@" ;;
-  list) list ;;
+  list) list "$@" ;;
   stop) stop "$@" ;;
   doctor) doctor ;;
   gc) gc "$@" ;;
