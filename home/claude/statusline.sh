@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code status line: worktree | branch | changes | model | effort | context | usage
+# Claude Code status line: worktree | branch | changes | model | effort | context | usage | delegates
 # Receives session JSON on stdin. See https://code.claude.com/docs/en/statusline
 input=$(tr -d '\n')
 
@@ -72,4 +72,8 @@ if [ -n "$WEEK_PCT" ]; then
   [ -n "$WEEK_RESET" ] && SEG="${SEG} (resets in $(fmt_left "$WEEK_RESET"))"
   LINE="${LINE} | ${SEG}"
 fi
+# Delegates still running under agent-run, by agent
+DELEGATES=$(agent-run list --running 2>/dev/null | awk -F'\t' '$3 == "running" { split($2, a, ":"); n[a[1]]++ }
+  END { for (k in n) printf "%s%s", (s++ ? " " : ""), (n[k] > 1 ? n[k] "x" k : k) }')
+[ -n "$DELEGATES" ] && LINE="${LINE} | delegates: ${DELEGATES}"
 printf '%s\n' "$LINE"

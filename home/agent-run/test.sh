@@ -237,6 +237,9 @@ touch -d '30 days ago' state/dead/pid state/live/pid
 "$agent_run" gc
 [ ! -e state/dead ] && [ -e state/live ] || fail "gc misjudged unfinished jobs"
 rm -rf state/live
+mkdir -p state/live && echo claude >state/live/agent && echo "$PWD" >state/live/cwd && echo $$ >state/live/pid
+[ "$("$agent_run" list --running | cut -f1)" = live ] || fail "list --running is wrong: $("$agent_run" list --running)"
+rm -rf state/live
 rc=0; "$agent_run" gc --bogus 2>/dev/null || rc=$?
 [ "$rc" = 2 ] || fail "gc accepted an unknown option"
 
