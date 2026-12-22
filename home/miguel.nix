@@ -273,7 +273,32 @@ in
       format = "toml";
       empty = "{}";
       path = "${config.home.homeDirectory}/.vibe/config.toml";
-      staticSettings = ./vibe/config.toml;
+      # MCP servers come from common.nix, like every other agent's; Vibe already loads ~/.agents/skills.
+      staticSettings = (pkgs.formats.toml { }).generate "vibe-config.toml" (
+        builtins.fromTOML (builtins.readFile ./vibe/config.toml)
+        // {
+          mcp_servers =
+            lib.mapAttrsToList (
+              name: server:
+              {
+                inherit name;
+                transport = "stdio";
+              }
+              // server
+            ) desktopMcpServers
+            ++ [
+              {
+                name = "github";
+                transport = "streamable-http";
+                url = githubMcpUrl;
+                auth = {
+                  type = "static";
+                  api_key_env = "GITHUB_PAT";
+                };
+              }
+            ];
+        }
+      );
       mode = "600";
       jqOperation = ''
         ($dynamic * $static)
