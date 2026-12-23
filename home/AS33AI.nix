@@ -24,6 +24,12 @@ in
 {
   imports = [ ./common.nix ];
 
+  # Copilot at work serves mostly OpenAI models: the light one by default, the strongest for --deep.
+  autonix.agentModels.copilot = {
+    default = "gpt-6-luna";
+    deep = "gpt-6.2-sol";
+  };
+
   home.username = "AS33AI";
   home.homeDirectory = "/Users/AS33AI";
 

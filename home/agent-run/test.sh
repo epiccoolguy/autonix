@@ -2,7 +2,7 @@
 set -euo pipefail
 agent_run=$(realpath "$1")
 cd "$(mktemp -d)"
-export HOME=$PWD AGENT_RUN_HOME=$PWD/state ANTHROPIC_API_KEY=leak OPENAI_API_KEY=leak
+export HOME=$PWD AGENT_RUN_HOME=$PWD/state AGENT_RUN_MODELS='{}' ANTHROPIC_API_KEY=leak OPENAI_API_KEY=leak
 mkdir -p bin calls work
 export PATH=$PWD/bin:$PATH
 
@@ -214,6 +214,27 @@ rm bin/copilot
 jobs=$(AGENT_RUN_AGENTS="claude copilot" "$agent_run" review --from claude --base HEAD --cwd work) || fail "review found no reviewer"
 [ "$(wc -w <<<"$jobs")" = 1 ] || fail "expected one self-review: $jobs"
 "$agent_run" wait $jobs --timeout 20 >/dev/null
+
+# Preferred models: the default tier, --deep, an explicit model wins, and no entry means no --model.
+reset
+export AGENT_RUN_MODELS='{"claude": {"default": "Pref Model (High)", "deep": "deep-model"}, "codex": {"default": null, "deep": null}}'
+for args in "claude" "claude --deep" "claude:explicit --deep" "codex"; do
+  reset
+  job=$("$agent_run" start $args --cwd work -- task)
+  "$agent_run" wait "$job" --timeout 20 >/dev/null
+  case $args in
+    claude) want="Pref Model (High)" ;;
+    "claude --deep") want=deep-model ;;
+    claude:explicit*) want=explicit ;;
+    codex) want= ;;
+  esac
+  got=$(cat calls/"${args%%[: ]*}".[0-9]* | grep -A1 -x -- --model | tail -n1 || true)
+  [ "$got" = "$want" ] || fail "'start $args' used model '$got', not '$want'"
+done
+jobs=$("$agent_run" review --from mistral --deep --base HEAD --cwd work)
+"$agent_run" wait $jobs --timeout 20 >/dev/null
+calls claude | grep -cx >/dev/null deep-model || fail "review --deep did not use the deep model"
+export AGENT_RUN_MODELS='{}'
 
 # Only the host's agents start.
 rc=0; AGENT_RUN_AGENTS=copilot "$agent_run" start claude --cwd work -- x 2>/dev/null || rc=$?
