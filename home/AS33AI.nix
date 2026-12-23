@@ -24,6 +24,8 @@ in
 {
   imports = [ ./common.nix ];
 
+  # Work has GitHub Copilot only.
+  autonix.agents = [ "copilot" ];
   # Copilot at work serves mostly OpenAI models: the light one by default, the strongest for --deep.
   autonix.agentModels.copilot = {
     default = "gpt-6-luna";

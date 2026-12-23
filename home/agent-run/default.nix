@@ -32,7 +32,7 @@ in
 {
   options.autonix.agents = lib.mkOption {
     type = lib.types.listOf (lib.types.enum agentNames);
-    default = [ "copilot" ];
+    default = [ ];
     description = "Agents this host delegates to and reviews with through agent-run; see home/agents/delegation.md.";
   };
 

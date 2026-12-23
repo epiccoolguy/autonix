@@ -668,9 +668,10 @@ in
       config.lib.file.mkOutOfStoreSymlink "${repo}/home/claude/codex-broker-gc.sh";
   };
 
-  # Copilot runs without permission prompts and trusts the shared folders.
+  # Copilot (corporate only: no personal subscription) runs without permission prompts and
+  # trusts the shared folders.
   programs.github-copilot-cli = {
-    enable = true;
+    enable = lib.elem "copilot" config.autonix.agents;
     package = null;
     mutableSettings = true;
     context = builtins.readFile ./AGENTS.md + "\n" + builtins.readFile ./copilot/AGENTS.md;

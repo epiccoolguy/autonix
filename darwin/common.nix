@@ -47,7 +47,6 @@
       # bundles its own Python. Add the DevOps extension once:
       # az extension add --name azure-devops
       "azure-cli"
-      "copilot-cli"
       "drawio"
       "git-credential-manager"
       "visual-studio-code"

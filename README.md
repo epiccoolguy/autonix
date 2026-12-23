@@ -54,7 +54,7 @@ Commit agent settings and model defaults in the flake. Each `switch` merges them
 | Vibe | `active_model` in `home/vibe/config.toml` | `~/.vibe/config.toml` |
 | Claude | `home/claude/settings.json` | `~/.claude/settings.json` |
 
-Every agent runs without permission prompts: Claude in `bypassPermissions`, Codex with `approval_policy = "never"` and full access, Vibe with `auto-approve`, Antigravity with `always-proceed` (its local `ask` rules are dropped) and Copilot with `allow-all`. Each trusts the folders in `lib.autonix.trustedFolders` (home, `/etc/nixos`, `/etc/nix-darwin`) on top of its local trust list. Interactive approvals and migration history stay local. Declared lists replace their local copies, except trusted folders, Antigravity permissions and Vibe migration history, which keep local additions. Removing a declaration can leave its last value on disk, so remove retired settings from the local file too.
+Every agent runs without permission prompts: Claude in `bypassPermissions`, Codex with `approval_policy = "never"` and full access, Vibe with `auto-approve`, Antigravity with `always-proceed` (its local `ask` rules are dropped) and Copilot (corporate only) with `allow-all`. Each trusts the folders in `lib.autonix.trustedFolders` (home, `/etc/nixos`, `/etc/nix-darwin`) on top of its local trust list. Interactive approvals and migration history stay local. Declared lists replace their local copies, except trusted folders, Antigravity permissions and Vibe migration history, which keep local additions. Removing a declaration can leave its last value on disk, so remove retired settings from the local file too.
 
 Codex, Claude and Antigravity share MCP definitions in `home/common.nix`. Vibe keeps its own editable list.
 
