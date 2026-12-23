@@ -209,6 +209,11 @@
               pkgs = nixpkgs.legacyPackages.x86_64-linux;
               miguel = self.nixosConfigurations.Miguels-Desktop.config.home-manager.users.miguel;
               inherit (miguel) home;
+              # Copilot is corporate-only; test its merges on this host with Copilot enabled.
+              copilotHome =
+                (self.nixosConfigurations.Miguels-Desktop.extendModules {
+                  modules = [ { home-manager.users.miguel.autonix.agents = nixpkgs.lib.mkForce [ "copilot" ]; } ];
+                }).config.home-manager.users.miguel.home;
               claude = builtins.removeAttrs miguel.programs.claude-code.mcpServers [ "ovh" ];
               vibe = builtins.fromTOML (builtins.readFile ./home/vibe/config.toml);
 
@@ -255,8 +260,12 @@
                 printf '// managed by Copilot\n{"trustedFolders": ["/local"], "model": "local",}\n' > .copilot/config.json
                 echo '{"theme": "dark"}' > .copilot/settings.json
                 echo '{"projects": {"/local": {"allowedTools": ["x"]}}, "numStartups": 3}' > .claude.json
-                ${activate home.activation.githubCopilotCliSettings}
-                ${activate home.activation.githubCopilotCliTrustedFolders}
+                ${activate copilotHome.activation.githubCopilotCliSettings}
+                ${activate copilotHome.activation.githubCopilotCliTrustedFolders}
+                ${
+                  assert !(home.activation ? githubCopilotCliSettings);
+                  ""
+                }
                 ${activate home.activation.claudeTrust}
                 jaq -e '.defaultPermissionMode == "allow-all" and .theme == "dark"' .copilot/settings.json
                 jaq -e '.model == "local" and (.trustedFolders | index("/local") != null and index("/etc/nixos") != null)' \
@@ -329,7 +338,7 @@
                 jq -e '.toolPermission == "always-proceed" and (has("permissions") | not)' "$settings" >/dev/null
                 touch "$out"
               '';
-          # Every host installs only the agent CLIs its profile's autonix.agents enables.
+          # Every host installs exactly the agent CLIs its profile's autonix.agents enables.
           agent-profiles =
             let
               inherit (nixpkgs) lib;
@@ -361,6 +370,9 @@
                   in
                   map (a: "${host} installs ${a}, which its profile does not enable") (
                     lib.subtractLists enabled (installed h.config)
+                  )
+                  ++ map (a: "${host} enables ${a}, which it does not install") (
+                    lib.subtractLists (installed h.config) enabled
                   )
                 ) (self.darwinConfigurations // self.nixosConfigurations)
               );

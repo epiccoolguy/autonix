@@ -69,7 +69,6 @@
     # xdg-open for WSL (wslu is archived): links, e.g. from gh auth login, open in the Windows browser.
     # explorer.exe exits 1 even when it opened the link.
     (pkgs.writeShellScriptBin "xdg-open" ''/mnt/c/Windows/explorer.exe "$1" || true'')
-    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.copilot-cli
   ];
 
   # Rootful docker: kind supports it best. podman stays available from home.packages and

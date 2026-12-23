@@ -2,7 +2,9 @@
 set -euo pipefail
 agent_run=$(realpath "$1")
 cd "$(mktemp -d)"
-export HOME=$PWD AGENT_RUN_HOME=$PWD/state AGENT_RUN_MODELS='{}' ANTHROPIC_API_KEY=leak OPENAI_API_KEY=leak
+export HOME=$PWD AGENT_RUN_HOME=$PWD/state AGENT_RUN_MODELS='{}'
+# The behaviour under test, not the profile the binary was built for.
+export AGENT_RUN_AGENTS="claude codex gemini mistral copilot" ANTHROPIC_API_KEY=leak OPENAI_API_KEY=leak
 mkdir -p bin calls work
 export PATH=$PWD/bin:$PATH
 

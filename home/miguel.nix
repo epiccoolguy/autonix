@@ -65,7 +65,6 @@ in
     "codex"
     "gemini"
     "mistral"
-    "copilot"
   ];
 
   home.username = "miguel";
