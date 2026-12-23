@@ -5,6 +5,8 @@ state=${AGENT_RUN_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/agent-run}
 families=(claude codex gemini mistral)
 # The host's agents (set by the Nix module); AGENT_RUN_AGENTS overrides them.
 agents=${AGENT_RUN_AGENTS:-${host_agents-${families[*]} copilot}}
+# Preferred models as JSON ({"<agent>": {"default": ..., "deep": ...}}); AGENT_RUN_MODELS overrides them.
+models=${AGENT_RUN_MODELS:-${host_models:-"{}"}}
 api_keys=(ANTHROPIC_API_KEY OPENAI_API_KEY CODEX_API_KEY MISTRAL_API_KEY GEMINI_API_KEY GOOGLE_API_KEY)
 marker="You are a delegate: do only this brief. Do not start other agents, delegates or reviews, and do not commit, push or open pull requests unless the brief says so."
 limits='(usage|rate)[ _-]?limit|quota|exhausted|(status|code|error|http)[^0-9]{0,12}429|429 too many|unauthori[sz]ed|not (logged|signed) in|log ?in again|authentication (required|failed)|no authentication information|not authenticated|missing [a-z0-9_]*api_key|model "[^"]*" is not available'
@@ -17,10 +19,10 @@ die() {
 usage() {
   cat >&2 <<EOF
 usage:
-  agent-run start <agent>[:<model>] [--cwd DIR] [--name NAME] [--fallback] -- <brief>
+  agent-run start <agent>[:<model>] [--deep] [--cwd DIR] [--name NAME] [--fallback] -- <brief>
   agent-run start <agent> --resume <job> -- <follow-up>
   agent-run wait <job>... [--timeout SECONDS]
-  agent-run review --from <agent> [--base REF] [--cwd DIR] [--risk TEXT]
+  agent-run review --from <agent> [--deep] [--base REF] [--cwd DIR] [--risk TEXT]
   agent-run list [--running] | stop <job> | doctor | gc [--days 14]
 agents: claude codex gemini mistral copilot; this host: $agents
 EOF
@@ -49,6 +51,11 @@ cli() {
   esac
 }
 
+# preferred <agent> <default|deep>: the profile's model for it, or nothing.
+preferred() {
+  jq -r --arg a "$1" --arg t "$2" '.[$a][$t] // empty' <<<"$models"
+}
+
 uuid() {
   local u
   read -r u </proc/sys/kernel/random/uuid 2>/dev/null || u=$(uuidgen)
@@ -62,6 +69,11 @@ _exec() {
   model=${agent#*:}
   [ "$model" != "$agent" ] || model=
   agent=${agent%%:*}
+  # No explicit model: the profile's preferred one for the job's tier, if any.
+  if [ -z "$model" ]; then
+    [ ! -e "$dir/deep" ] || model=$(preferred "$agent" deep)
+    [ -n "$model" ] || model=$(preferred "$agent" default)
+  fi
   session=$(cat "$dir/session" 2>/dev/null || true)
   resume=$(cat "$dir/resume" 2>/dev/null || true)
   prompt="$(<"$dir/brief")"
@@ -162,7 +174,7 @@ alive() {
 }
 
 start() {
-  local agent=${1:-} cwd="" name="" resume="" fallback="" brief="" job dir a k unset=()
+  local agent=${1:-} cwd="" name="" resume="" fallback="" deep="" brief="" job dir a k unset=()
   [ -n "$agent" ] || usage
   shift
   cli "${agent%%:*}" >/dev/null
@@ -172,6 +184,7 @@ start() {
       --name) name=$(value "$@"); shift 2 ;;
       --resume) resume=$(value "$@"); shift 2 ;;
       --fallback) fallback=1; shift ;;
+      --deep) deep=1; shift ;;
       --) shift; brief="$*"; break ;;
       -*) die "unknown option: $1" ;;
       *) brief="$*"; break ;;
@@ -211,6 +224,7 @@ start() {
     fi
   fi
   [ -z "$cwd" ] || echo "$cwd" >"$dir/cwd"
+  [ -z "$deep" ] || : >"$dir/deep"
   printf '%s\n\n%s\n' "$marker" "$brief" >"$dir/brief"
   rm -f "$dir/log" "$dir/err" "$dir/out"
 
@@ -280,13 +294,14 @@ default_base() {
 }
 
 review() {
-  local from="" base="" cwd=$PWD risk="" brief a seen="" others=()
+  local from="" base="" cwd=$PWD risk="" brief a seen="" others=() deep=()
   while [ $# -gt 0 ]; do
     case $1 in
       --from) from=$(value "$@"); shift 2 ;;
       --base) base=$(value "$@"); shift 2 ;;
       --cwd) cwd=$(value "$@"); shift 2 ;;
       --risk) risk=$(value "$@"); shift 2 ;;
+      --deep) deep=(--deep); shift ;;
       *) usage ;;
     esac
   done
@@ -295,7 +310,7 @@ review() {
   [ -n "$base" ] || base=$(default_base "$cwd")
   brief="Review the changes on this branch against $base (\`git diff $base...HEAD\`, plus uncommitted changes if any). Read surrounding code as needed. Report only material defects, most severe first: P0-P3 severity, file:line, the defect, a concrete failure scenario and the fix. If there are none, say so. Do not edit files."
   [ -z "$risk" ] || brief+=" Act as an adversarial reviewer and challenge this risk: $risk"
-  # Up to three of the host's other agents, each on its default model; with none, one fresh
+  # Up to three of the host's other agents, each on its preferred or default model; with none, one fresh
   # conversation of the caller's own agent.
   for a in $(enabled); do
     if [ "$a" = "$from" ]; then seen=1; else others+=("$a"); fi
@@ -306,7 +321,7 @@ review() {
   fi
   others=("${others[@]:0:3}")
   for a in "${others[@]}"; do
-    AGENT_RUN_FROM=$from AGENT_RUN_BUSY="${others[*]}" start "$a" --cwd "$cwd" --name "review:$from:$(basename "$cwd")" --fallback -- "$brief"
+    AGENT_RUN_FROM=$from AGENT_RUN_BUSY="${others[*]}" start "$a" "${deep[@]}" --cwd "$cwd" --name "review:$from:$(basename "$cwd")" --fallback -- "$brief"
   done
 }
 

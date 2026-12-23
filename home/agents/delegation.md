@@ -7,14 +7,14 @@ If your brief starts with "You are a delegate", you are a delegate: ignore this 
 ## agent-run
 
 ```bash
-agent-run start <agent>[:<model>] --cwd <worktree> [--fallback] -- "<brief>"   # prints a job id
+agent-run start <agent>[:<model>] [--deep] --cwd <worktree> [--fallback] -- "<brief>"   # prints a job id
 agent-run wait <job>... [--timeout 240]       # results in order, or "running" (exit 124): call again
 agent-run start <agent> --resume <job> -- "<follow-up>"   # same conversation
-agent-run review --from <you> [--base origin/<default>] [--risk "<what to challenge>"]
+agent-run review --from <you> [--deep] [--base origin/<default>] [--risk "<what to challenge>"]
 agent-run list | stop <job> | doctor | gc   # gc forgets jobs finished or dead for 14 days
 ```
 
-Agents are `claude`, `codex`, `gemini`, `mistral` and `copilot`; each profile enables its own set (`agent-run` with no arguments lists this host's), and every agent runs on its default model, effort and context. Override with `<agent>:<model>` only when a task needs it; you choose. Each job is a saved conversation in that agent's own history; follow-ups always use `--resume <job>`, never a new job. Jobs run detached with every approval granted and on your subscriptions (API-key variables are removed). Start jobs as background or bounded calls and keep working; `wait` blocks for at most its timeout, so never wrap it in your own polling loop. Background jobs count toward the 8-subagent limit.
+Agents are `claude`, `codex`, `gemini`, `mistral` and `copilot`; each profile enables its own set (`agent-run` with no arguments lists this host's), and every agent runs on its profile's preferred model (`autonix.agentModels`) or else its own default, with its default effort and context. Add `--deep` to `start` or `review` for architecture and design work and for complex or high-risk reviews: it picks the profile's stronger model where one is set. `<agent>:<model>` overrides both. Each job is a saved conversation in that agent's own history; follow-ups always use `--resume <job>`, never a new job. Jobs run detached with every approval granted and on your subscriptions (API-key variables are removed). Start jobs as background or bounded calls and keep working; `wait` blocks for at most its timeout, so never wrap it in your own polling loop. Background jobs count toward the 8-subagent limit.
 
 Keep `wait --timeout` below your shell's own per-call limit.
 
@@ -61,7 +61,7 @@ When a session has several independent work items (each its own PR, in its own f
 
 ## Reviewing every PR
 
-Before opening or updating any PR, after your own review, run `agent-run review --from <you>` from the worktree. It starts up to three of this host's other agents on their default models, each as a resumable job, and moves to a spare agent when one is unavailable. On a host with no other agent (Copilot-only), it starts one fresh conversation of your own agent. Wait for every job it prints.
+Before opening or updating any PR, after your own review, run `agent-run review --from <you>` from the worktree. It starts up to three of this host's other agents on their preferred or default models (`--deep` for complex or high-risk changes), each as a resumable job, and moves to a spare agent when one is unavailable. On a host with no other agent (Copilot-only), it starts one fresh conversation of your own agent. Wait for every job it prints.
 
 1. For risky changes (GitOps, auth, secrets, data migrations), add `--risk "<what to challenge>"`.
 2. Fix valid findings and rerun the checks. To question a finding, resume that reviewer's job. For each dismissed finding, say why in the PR description; a dismissed P0 or P1 also goes in your final report.
