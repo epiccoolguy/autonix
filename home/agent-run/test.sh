@@ -197,23 +197,23 @@ reset
 "$agent_run" wait "$job" --timeout 20 >/dev/null
 calls copilot | grep -cx >/dev/null -- --resume || fail "copilot not resumed"
 
-# A Copilot-only host reviews with three model families through Copilot.
+# A Copilot-only host reviews in one fresh Copilot conversation on its default model.
 reset
 jobs=$(AGENT_RUN_AGENTS=copilot "$agent_run" review --from copilot --base HEAD --cwd work)
-[ "$(wc -w <<<"$jobs")" = 3 ] || fail "copilot-only review did not start three reviewers: $jobs"
+[ "$(wc -w <<<"$jobs")" = 1 ] || fail "copilot-only review did not start one reviewer: $jobs"
 AGENT_RUN_AGENTS=copilot "$agent_run" wait $jobs --timeout 20 >/dev/null
-for m in claude-opus-5.5 gpt-6.2-sol gemini-4-carbon; do
-  calls copilot | grep -cx >/dev/null -- "$m" || fail "no copilot review with $m"
-done
+! calls copilot | grep -cx >/dev/null -- --model || fail "review picked a model instead of the default"
 
-# A Copilot model the account lacks falls back to Copilot's automatic choice, and says so.
-reset
-job=$(STUB_NOMODEL=gpt-6.2-sol "$agent_run" start copilot:gpt-6.2-sol --cwd work -- task)
-out=$("$agent_run" wait "$job" --timeout 20)
-grep -q "gpt-6.2-sol is not available" <<<"$out" && grep -q copilot-answer <<<"$out" || fail "unavailable model not replaced: $out"
-calls copilot | grep -cx >/dev/null auto || fail "copilot not retried with auto"
-[ "$(cat "state/$job/agent")" = copilot:auto ] || fail "job still names the unavailable model"
-calls copilot | grep -cx >/dev/null -- --resume || fail "copilot retry did not resume the session it created"
+# A model the account lacks counts as unavailable: --fallback moves on and says why.
+job=$(AGENT_RUN_AGENTS="copilot claude" STUB_NOMODEL=some-model "$agent_run" start copilot:some-model --cwd work --fallback -- task)
+out=$(AGENT_RUN_AGENTS="copilot claude" "$agent_run" wait "$job" --timeout 20 2>/dev/null) || true
+grep -q '^copilot:some-model skipped: .*not available' <<<"$out" && grep -q claude-answer <<<"$out" || fail "unavailable model did not fall back: $out"
+
+# A listed agent that is not installed does not hide the caller from review.
+rm bin/copilot
+jobs=$(AGENT_RUN_AGENTS="claude copilot" "$agent_run" review --from claude --base HEAD --cwd work) || fail "review found no reviewer"
+[ "$(wc -w <<<"$jobs")" = 1 ] || fail "expected one self-review: $jobs"
+"$agent_run" wait $jobs --timeout 20 >/dev/null
 
 # Only the host's agents start.
 rc=0; AGENT_RUN_AGENTS=copilot "$agent_run" start claude --cwd work -- x 2>/dev/null || rc=$?
