@@ -5,17 +5,9 @@ state=${AGENT_RUN_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/agent-run}
 families=(claude codex gemini mistral)
 # The host's agents (set by the Nix module); AGENT_RUN_AGENTS overrides them.
 agents=${AGENT_RUN_AGENTS:-${host_agents-${families[*]} copilot}}
-# Copilot's model for each family, so a Copilot-only host still gets reviews from three families.
-copilot_model() {
-  case $1 in
-    claude) echo claude-opus-5.5 ;;
-    codex) echo gpt-6.2-sol ;;
-    gemini) echo gemini-4-carbon ;;
-  esac
-}
 api_keys=(ANTHROPIC_API_KEY OPENAI_API_KEY CODEX_API_KEY MISTRAL_API_KEY GEMINI_API_KEY GOOGLE_API_KEY)
 marker="You are a delegate: do only this brief. Do not start other agents, delegates or reviews, and do not commit, push or open pull requests unless the brief says so."
-limits='(usage|rate)[ _-]?limit|quota|exhausted|(status|code|error|http)[^0-9]{0,12}429|429 too many|unauthori[sz]ed|not (logged|signed) in|log ?in again|authentication (required|failed)|no authentication information|not authenticated|missing [a-z0-9_]*api_key'
+limits='(usage|rate)[ _-]?limit|quota|exhausted|(status|code|error|http)[^0-9]{0,12}429|429 too many|unauthori[sz]ed|not (logged|signed) in|log ?in again|authentication (required|failed)|no authentication information|not authenticated|missing [a-z0-9_]*api_key|model "[^"]*" is not available'
 
 die() {
   echo "agent-run: $*" >&2
@@ -44,7 +36,7 @@ value() {
 enabled() {
   local a
   for a in $agents; do
-    command -v "$(cli "$a")" >/dev/null && echo "$a"
+    if command -v "$(cli "$a")" >/dev/null; then echo "$a"; fi
   done
 }
 
@@ -95,13 +87,6 @@ _exec() {
       if [ -n "$resume" ]; then cmd+=(--resume "$session"); else cmd+=(--session-id "$session" -n "$(<"$dir/name")"); fi
       [ -z "$model" ] || cmd+=(--model "$model")
       "${cmd[@]}" >"$dir/out" 2>"$dir/err" || rc=$?
-      # Which models Copilot serves depends on the plan and the org's policy; let it pick instead.
-      if [ "$rc" != 0 ] && [ -n "$model" ] && grep -qF "Model \"$model\" is not available" "$dir/err"; then
-        echo "copilot:$model is not available on this account; retried with Copilot's automatic model" >>"$dir/skipped"
-        echo copilot:auto >"$dir/agent"
-        rc=0
-        copilot -p "$prompt" --yolo --no-ask-user -s --resume "$session" --model auto >"$dir/out" 2>"$dir/err" || rc=$?
-      fi
       ;;
     codex)
       cmd=(codex exec)
@@ -295,7 +280,7 @@ default_base() {
 }
 
 review() {
-  local from="" base="" cwd=$PWD risk="" brief a have others=()
+  local from="" base="" cwd=$PWD risk="" brief a seen="" others=()
   while [ $# -gt 0 ]; do
     case $1 in
       --from) from=$(value "$@"); shift 2 ;;
@@ -310,20 +295,18 @@ review() {
   [ -n "$base" ] || base=$(default_base "$cwd")
   brief="Review the changes on this branch against $base (\`git diff $base...HEAD\`, plus uncommitted changes if any). Read surrounding code as needed. Report only material defects, most severe first: P0-P3 severity, file:line, the defect, a concrete failure scenario and the fix. If there are none, say so. Do not edit files."
   [ -z "$risk" ] || brief+=" Act as an adversarial reviewer and challenge this risk: $risk"
-  # Each other family, natively or through Copilot's model for it.
-  have=" $(enabled | tr '\n' ' ')"
-  for a in "${families[@]}"; do
-    [ "$a" != "$from" ] || continue
-    if [[ $have == *" $a "* ]]; then
-      others+=("$a")
-    elif [[ $have == *" copilot "* ]] && [ -n "$(copilot_model "$a")" ]; then
-      others+=("copilot:$(copilot_model "$a")")
-    fi
+  # Up to three of the host's other agents, each on its default model; with none, one fresh
+  # conversation of the caller's own agent.
+  for a in $(enabled); do
+    if [ "$a" = "$from" ]; then seen=1; else others+=("$a"); fi
   done
-  [ ${#others[@]} -gt 0 ] || die "no other agent is available to review"
+  if [ ${#others[@]} -eq 0 ]; then
+    [ -n "$seen" ] || die "no agent is available to review"
+    others=("$from")
+  fi
   others=("${others[@]:0:3}")
   for a in "${others[@]}"; do
-    AGENT_RUN_FROM=$from AGENT_RUN_BUSY="$(printf '%s\n' "${others[@]}" | cut -d: -f1 | tr '\n' ' ')" start "$a" --cwd "$cwd" --name "review:$from:$(basename "$cwd")" --fallback -- "$brief"
+    AGENT_RUN_FROM=$from AGENT_RUN_BUSY="${others[*]}" start "$a" --cwd "$cwd" --name "review:$from:$(basename "$cwd")" --fallback -- "$brief"
   done
 }
 

@@ -14,7 +14,7 @@ agent-run review --from <you> [--base origin/<default>] [--risk "<what to challe
 agent-run list | stop <job> | doctor | gc   # gc forgets jobs finished or dead for 14 days
 ```
 
-Agents are `claude`, `codex`, `gemini`, `mistral` and `copilot`; each profile enables its own set (`agent-run` with no arguments lists this host's), and `copilot:<model>` picks Copilot's model, such as `copilot:claude-opus-5.5`. Each job is a saved conversation in that agent's own history; follow-ups always use `--resume <job>`, never a new job. Jobs run detached with every approval granted and on your subscriptions (API-key variables are removed). Start jobs as background or bounded calls and keep working; `wait` blocks for at most its timeout, so never wrap it in your own polling loop. Background jobs count toward the 8-subagent limit.
+Agents are `claude`, `codex`, `gemini`, `mistral` and `copilot`; each profile enables its own set (`agent-run` with no arguments lists this host's), and every agent runs on its default model, effort and context. Override with `<agent>:<model>` only when a task needs it; you choose. Each job is a saved conversation in that agent's own history; follow-ups always use `--resume <job>`, never a new job. Jobs run detached with every approval granted and on your subscriptions (API-key variables are removed). Start jobs as background or bounded calls and keep working; `wait` blocks for at most its timeout, so never wrap it in your own polling loop. Background jobs count toward the 8-subagent limit.
 
 Keep `wait --timeout` below your shell's own per-call limit.
 
@@ -30,7 +30,7 @@ Keep `wait --timeout` below your shell's own per-call limit.
 
 - Codex: reviews, diagnosis, research, and slices needing design judgment. Its model tiers: newest `-sol` for judgment, `-luna` for mechanical work, from `jq -r '[.models[] | select(.visibility=="list") | .slug | select(endswith("-sol"))][0]' ~/.codex/models_cache.json`.
 - Claude, Gemini or Mistral: well-specified slices.
-- Copilot: any of these through its models when the native agent is not enabled on this host; on a Copilot-only host, `review` asks Copilot's Claude, GPT and Gemini models.
+- Copilot: the spare when the others are busy or unavailable, and the only agent on Copilot-only hosts.
 - Same family as you only when the others are unavailable.
 
 ## Delegating implementation
@@ -61,7 +61,7 @@ When a session has several independent work items (each its own PR, in its own f
 
 ## Reviewing every PR
 
-Before opening or updating any PR, after your own review, run `agent-run review --from <you>` from the worktree. It starts up to three other families (natively, or through Copilot's Claude, GPT and Gemini models where the native agent is not enabled), each as a resumable job, and moves to a spare family when one is unavailable. Wait for every job it prints.
+Before opening or updating any PR, after your own review, run `agent-run review --from <you>` from the worktree. It starts up to three of this host's other agents on their default models, each as a resumable job, and moves to a spare agent when one is unavailable. On a host with no other agent (Copilot-only), it starts one fresh conversation of your own agent. Wait for every job it prints.
 
 1. For risky changes (GitOps, auth, secrets, data migrations), add `--risk "<what to challenge>"`.
 2. Fix valid findings and rerun the checks. To question a finding, resume that reviewer's job. For each dismissed finding, say why in the PR description; a dismissed P0 or P1 also goes in your final report.

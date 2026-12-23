@@ -12,7 +12,7 @@ Claude, Codex, Antigravity and Vibe each had their own delegation doc and runner
 - Delegates run unrestricted: every CLI starts with its approvals bypassed. The only guard is a "You are a delegate" line at the top of each brief, which every host's instructions honour, so delegation does not recurse.
 - Every job is a saved conversation. Claude and Vibe get a pre-assigned session id; Codex and agy ids are read from their first output events and saved before the run ends. `--resume <job>` continues exactly that conversation.
 - Jobs run detached in their own process group; `wait` blocks for a bounded time, so the same workflow fits Vibe's 300-second shell, Claude's background commands and agy's `run_command`.
-- `review --from <self>` starts the other families; an unavailable agent (usage limit, sign-in) falls back to a spare family and the skip is recorded.
+- `review --from <self>` starts up to three of the host's other agents (or one fresh conversation of its own agent when there are none); an unavailable agent (usage limit, sign-in, a model the account lacks) falls back to a spare agent and the skip is recorded.
 - Agents run on subscriptions: `agent-run` removes API-key variables from delegates and `doctor` warns when one is set.
 
 ```mermaid
@@ -39,4 +39,4 @@ sequenceDiagram
 - Delegates can do anything the owner's account can, so review and merge gates (CI, branch policies) are the safety net.
 - Delegate conversations accumulate in each CLI's history under `delegate:` / `review:` names; they are kept.
 - `checks.x86_64-linux.agent-run` tests the launcher with stub CLIs: marker, no API keys, detached start, session saved before the end and on stop, per-CLI resume flags, separate conversations per job, bounded wait, fallback and reviewer choice.
-- Each profile lists its agents in `autonix.agents` (default: Copilot only); `agent-run` uses only those, and `checks.x86_64-linux.agent-profiles` fails when a host installs an agent CLI its profile does not list. On a Copilot-only host, reviews come from Copilot's Claude, GPT and Gemini models, so they keep three families without another provider.
+- Each profile lists its agents in `autonix.agents` (default: Copilot only); `agent-run` uses only those, and `checks.x86_64-linux.agent-profiles` fails when a host installs an agent CLI its profile does not list. Delegates run on each agent's default model; `agent-run` hard-codes none. On a Copilot-only host (whose Copilot plan may serve a single provider's models), `review` starts one fresh Copilot conversation.
