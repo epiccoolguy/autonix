@@ -67,6 +67,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+      checks: read
       statuses: write
     steps:
       - name: Check out repository

@@ -1,0 +1,35 @@
+name: Rerun without a runner
+
+# A pull request's Check fails like a broken build when GitHub had no macOS runner for it, and nothing
+# retried it. The daily update waits for its own dispatched Check (scripts/create_pr.py).
+on:
+  workflow_run:
+    workflows: [Check]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+# One waiter per Check run: it follows every later attempt itself.
+concurrency: rerun-${{ github.event.workflow_run.id }}
+
+jobs:
+  rerun:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      # The default branch, never the pull request's code.
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rerun until a runner takes the job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/await-check.sh ${{ github.event.workflow_run.id }}

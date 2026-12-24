@@ -172,7 +172,7 @@ def main() -> int:
         if not run_id:
             print("error: dispatched check run not found", file=sys.stderr)
             return 1
-        run(["gh", "run", "watch", run_id, "--exit-status"])
+        run(["scripts/await-check.sh", run_id])
         # Branch rules ignore check runs from dispatched workflows; report the
         # passed run as the commit status they do count.
         repo_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
