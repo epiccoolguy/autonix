@@ -1,9 +1,11 @@
 {
+  config,
   pkgs,
   lib,
   ...
 }:
 let
+  profileBin = "${config.home.profileDirectory}/bin";
   certDir = "/usr/local/share/ca-certificates";
   certPath = "${certDir}/cacerts.crt";
   trustStorePath = "${certDir}/java-truststore.jks";
@@ -91,12 +93,15 @@ in
     text = builtins.toJSON {
       mcpServers.sonarqube = {
         type = "stdio";
-        command = "/etc/profiles/per-user/AS33AI/bin/sonar";
+        command = "${profileBin}/sonar";
         args = [
           "run"
           "mcp"
           "--read-only"
+          "--transport"
+          "stdio"
         ];
+        env.PATH = "${profileBin}:/usr/bin:/bin:/usr/sbin:/sbin";
       };
     };
     force = true;
