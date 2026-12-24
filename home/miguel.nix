@@ -66,6 +66,11 @@ in
     "gemini"
     "mistral"
   ];
+  # Delegated Codex work runs on the light model to save quota; --deep gets the stronger one.
+  autonix.agentModels.codex = {
+    default = "gpt-6-luna";
+    deep = "gpt-6.2-sol";
+  };
 
   home.username = "miguel";
   home.homeDirectory = "/Users/miguel";
