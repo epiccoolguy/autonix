@@ -202,8 +202,20 @@ in
             }
           } $out
         '';
+        # 1Password answers only clients in the desktop's Windows session. WSL sessions started in the
+        # background run in session 0, so each connection takes the newest one that gets an answer to
+        # a "list keys" request.
+        relay = pkgs.writeShellScript "onepassword-relay" ''
+          relay() { ${npiperelay} -ei -s //./pipe/openssh-ssh-agent; }
+          for WSL_INTEROP in $(${pkgs.coreutils}/bin/ls -t /run/WSL/*_interop); do
+            export WSL_INTEROP
+            answer=$({ printf '\0\0\0\1\13'; ${pkgs.coreutils}/bin/sleep 1; } | relay 2>/dev/null | ${pkgs.coreutils}/bin/wc -c)
+            [ "$answer" -gt 5 ] && break
+          done
+          relay
+        '';
       in
-      "${lib.getExe pkgs.socat} UNIX-LISTEN:%t/1password-agent.sock,fork,unlink-early EXEC:\"${npiperelay} -ei -s //./pipe/openssh-ssh-agent\",nofork";
+      "${lib.getExe pkgs.socat} UNIX-LISTEN:%t/1password-agent.sock,fork,unlink-early EXEC:${relay},nofork";
     Install.WantedBy = [ "default.target" ];
   };
 
