@@ -2,7 +2,7 @@
 
 ## Profiles
 
-Every app and setting belongs to exactly one profile: `common` (all machines), `AS33AI` (corporate), `miguel` (personal), or `test` (VM testing).
+Every app and setting belongs to exactly one profile: `common` (all machines), `AS33AI` (corporate), or `miguel` (personal).
 
 Add new apps to `common` unless they're corporate-banned (-> `miguel`) or corporate-only (-> `AS33AI`). Never put work VPNs or monitoring tools in `miguel`.
 

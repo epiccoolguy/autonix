@@ -412,7 +412,7 @@ in
     # corporate VPN), and defaulting it here broke `uvx mcp-grafana` for the
     # personal miguel profile: that tool needs to resolve exactly when on the
     # homelab network, which is precisely when the corporate index is
-    # unreachable. Personal/test profiles get uv's plain public-PyPI default.
+    # unreachable. The personal profile gets uv's plain public-PyPI default.
     uv = {
       enable = true;
       settings = {
