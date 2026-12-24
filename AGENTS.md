@@ -6,6 +6,8 @@ Every app and setting belongs to exactly one profile: `common` (all machines), `
 
 Add new apps to `common` unless they're corporate-banned (-> `miguel`) or corporate-only (-> `AS33AI`). Never put work VPNs or monitoring tools in `miguel`.
 
+Never build or run `AS33AI`-only tools (e.g. Sonar) on a personal host, not even ad hoc with `nix build`, `nix run` or `nix shell`. When reviewing corporate changes there, use docs and `nix eval`, and report runtime checks as skipped.
+
 Install via nix by default. Use Homebrew casks for GUI apps and fast-moving tools such as agent CLIs, where nixpkgs lags; `brews` only for formulae missing from nixpkgs. On NixOS (`nixos/`), agent CLIs come from the `llm-agents` input instead.
 
 ## Hosts
