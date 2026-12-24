@@ -75,7 +75,9 @@ switch
 
 ## VS Code settings
 
-On macOS, `switch` merges `programs.vscode.profiles.default.userSettings` into VS Code's writable `settings.json`. Undeclared local settings stay; declared values win and declared lists replace local ones. Each merge strips comments from the file, and a file that does not parse stops the Home Manager activation. Removing a declaration leaves its last value on disk, so remove it from the local file too.
+On macOS, `switch` merges `programs.vscode.profiles.default.userSettings` into VS Code's writable `settings.json`. Undeclared local settings stay; declared values win and declared lists replace local ones. Each merge strips comments from the file, and a file that does not parse stops the Home Manager activation. Removing a declaration leaves its last value on disk, so remove it from the local file too. Quit VS Code before a `switch` that changes these settings.
+
+Before rolling back to a generation that links `settings.json` read-only, move `~/Library/Application Support/Code/User/settings.json` aside; otherwise Home Manager refuses to overwrite it.
 
 ## pnpm
 
