@@ -33,6 +33,9 @@ fi
 NIX_DARWIN_DIR="/etc/nix-darwin"
 sudo mkdir -p "$NIX_DARWIN_DIR"
 sudo chown $(id -nu):$(id -ng) "$NIX_DARWIN_DIR"
+# /etc is root-owned, so give this user a writable sibling for isolated worktrees.
+NIX_DARWIN_WORKTREES_DIR="${NIX_DARWIN_DIR}.worktrees"
+sudo install -d -o "$(id -nu)" -g "$(id -ng)" -m 0755 "$NIX_DARWIN_WORKTREES_DIR"
 find "$NIX_DARWIN_DIR" -mindepth 1 -delete
 
 # create system certificate authority bundle to account for an HTTPS-intercepting man in the middle proxy
