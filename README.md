@@ -18,6 +18,8 @@ Automatically set up a system using Nix.
 
    The corporate profile uses the exported macOS CA bundle for both Nix downloads and the daemon's source fetches. If IT rotates the CA, refresh the bundle with `createcacerts` before rebuilding.
 
+   The bootstrap also creates `/etc/nix-darwin.worktrees`, owned by the current user, so agents can create isolated worktrees beside the checkout.
+
 ## Windows (NixOS-WSL)
 
 `Miguels-Desktop` is a Windows PC running [NixOS-WSL](https://github.com/nix-community/NixOS-WSL), for heavy mlzw work and long-running agent sessions; [ADR 0002](docs/adr/0002-windows-nixos-wsl.md) records why. In an administrator PowerShell, run:
