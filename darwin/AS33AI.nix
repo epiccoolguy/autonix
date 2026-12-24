@@ -15,7 +15,6 @@ in
   homebrew.casks = [
     "citrix-workspace"
     "copilot-cli"
-    "sonarqube-cli"
     "soapui"
   ];
 

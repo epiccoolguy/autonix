@@ -17,6 +17,7 @@ Tested against sonarqube.insim.biz (Enterprise 2026.5.2):
 
 ## Decision
 
+- The `sonar` and `sonar-scanner` CLIs are installed from nixpkgs in the corporate Home Manager profile.
 - Code issues: agents run `sonarqube_analyzeFile` on changed files before pushing.
 - Secrets: agents run `sonar analyze --base <base-branch>`; the global pre-push hook covers repositories without a local `core.hooksPath`.
 - Server context: the VS Code profile `mcp.json` is Home Manager-managed and runs `sonar run mcp --read-only`, reusing the CLI's Keychain login. No token is stored in a file.
