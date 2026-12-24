@@ -39,4 +39,4 @@ sequenceDiagram
 
 Home Manager is the source of truth for the Copilot MCP registration; no token is stored in Nix or a config file. The file is a read-only store link, so servers cannot be added with `copilot mcp add`; add them in Nix.
 
-The Sonar CLI remains responsible for its hooks and plugin. Installing its MCP component while the managed file is active fails on the read-only file. If that component is still recorded as installed, the CLI retries it after each upgrade; the attempt fails silently and leaves the managed file intact (tested with 1.14.0).
+The Sonar CLI remains responsible for its hooks and plugin. Installing its MCP component while the managed file is active fails on the read-only file and aborts the run before the plugin is installed; rerun with **Customize** and decline or remove it. If that component is still recorded as installed, the CLI retries it after each upgrade; the attempt fails silently and leaves the managed file intact (tested with 1.14.0).
