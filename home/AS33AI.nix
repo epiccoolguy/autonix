@@ -85,11 +85,11 @@ in
     ];
   };
 
-  # `sonar run mcp` authenticates with the CLI's Keychain login (`sonar auth login`), so no
-  # token lives in a file. Read-only: agents query SonarQube but cannot change issues.
-  home.file."Library/Application Support/Code/User/mcp.json" = {
+  # The Copilot harness reads its native MCP config from ~/.copilot/mcp-config.json.
+  # Read-only; `sonar run mcp` uses the CLI's Keychain login, so no token lives in a file.
+  home.file.".copilot/mcp-config.json" = {
     text = builtins.toJSON {
-      servers.sonarqube = {
+      mcpServers.sonarqube = {
         type = "stdio";
         command = "/etc/profiles/per-user/AS33AI/bin/sonar";
         args = [

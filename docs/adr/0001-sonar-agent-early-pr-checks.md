@@ -1,6 +1,6 @@
 # 0001. Corporate SonarQube MCP and early code checks
 
-Status: accepted
+Status: superseded by [0008](0008-copilot-native-sonarqube-mcp.md) for Copilot MCP configuration ownership.
 
 ## Context
 
