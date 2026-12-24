@@ -24,6 +24,11 @@ in
 {
   imports = [ ./common.nix ];
 
+  home.packages = with pkgs; [
+    sonarqube-cli
+    sonar-scanner-cli
+  ];
+
   # Work has GitHub Copilot only.
   autonix.agents = [ "copilot" ];
   # Copilot at work serves mostly OpenAI models: the light one by default, the strongest for --deep.
