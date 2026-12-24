@@ -90,7 +90,7 @@ in
     text = builtins.toJSON {
       servers.sonarqube = {
         type = "stdio";
-        command = "sonar";
+        command = "/etc/profiles/per-user/AS33AI/bin/sonar";
         args = [
           "run"
           "mcp"
