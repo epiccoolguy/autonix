@@ -10,7 +10,7 @@ The CLI integration also installs secret-scanning hooks and the SonarQube plugin
 
 ## Decision
 
-Home Manager owns `~/.copilot/mcp-config.json` and configures the SonarQube MCP with the absolute Nix profile path and `--read-only`. The MCP entry also sets `PATH` to include the Nix profile so `sonar` can find Podman when Copilot starts outside a login shell. `--transport stdio` selects the local container directly because `sonarqube.insim.biz` does not provide hosted MCP. Remove the unused VS Code profile `mcp.json`.
+Home Manager owns `~/.copilot/mcp-config.json` and configures the SonarQube MCP with the absolute Nix profile path and `--read-only`. The MCP entry also sets `PATH` to include the Nix profile so `sonar` can find Podman when Copilot starts outside a login shell. It sets `NODE_EXTRA_CA_CERTS` for the same reason: `sonar` mounts that bundle into the container, which otherwise trusts only public CAs. `--transport stdio` selects the local container directly because `sonarqube.insim.biz` does not provide hosted MCP. Remove the unused VS Code profile `mcp.json`.
 
 Continue using `sonar integrate copilot` to install its hooks and plugin. Its installer also writes the MCP config and cannot skip that step, so run it before Home Manager first manages the file. Do not rerun it while the Home Manager-managed file is active.
 

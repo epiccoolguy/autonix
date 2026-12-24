@@ -101,7 +101,10 @@ in
           "--transport"
           "stdio"
         ];
-        env.PATH = "${profileBin}:/usr/bin:/bin:/usr/sbin:/sbin";
+        env = {
+          PATH = "${profileBin}:/usr/bin:/bin:/usr/sbin:/sbin";
+          NODE_EXTRA_CA_CERTS = certPath;
+        };
       };
     };
     force = true;
