@@ -497,13 +497,15 @@ in
   # only, and only with no arguments or options first: before a subcommand such as `logs` or
   # `attach`, --chrome breaks its dispatch. `claude "prompt"` therefore runs without it; telling a
   # prompt from a subcommand would need a list of subcommands, which go stale (some are unlisted).
-  # Also the desktop's notices of a failed renewal (above) or triage (below).
+  # Also the desktop's notices of a failed mlzw job (above and below).
   programs.zsh.initContent = lib.mkIf pkgs.stdenv.hostPlatform.isLinux ''
-    if [[ -o interactive ]] && systemctl --user --quiet is-failed renew-agent-tokens.service; then
-      print -u2 "mlzw agent token renewal failed: journalctl --user -u renew-agent-tokens, then systemctl --user start renew-agent-tokens"
-    fi
-    if [[ -o interactive ]] && systemctl --user --quiet is-failed renovate-triage.service; then
-      print -u2 "mlzw Renovate triage failed: journalctl --user -u renovate-triage, then systemctl --user start renovate-triage"
+    if [[ -o interactive ]]; then
+      for unit in renew-agent-tokens renovate-triage promote-dispatch; do
+        if systemctl --user --quiet is-failed "$unit.service"; then
+          print -u2 "mlzw $unit failed: journalctl --user -u $unit, then systemctl --user start $unit"
+        fi
+      done
+      unset unit
     fi
     claude() {
       if (( $# == 0 )) || [[ $1 == -* ]]; then
@@ -601,6 +603,35 @@ in
       OnCalendar = "05:00";
       Persistent = true;
     };
+    Install.WantedBy = [ "timers.target" ];
+  };
+
+  # GitHub runs the capability repos' hourly auto-promote only every 4 to 6 hours, so the desktop
+  # starts it until the in-cluster dispatcher exists (mlzw-infra decisions/0068, 2027-01-19 at the
+  # earliest); the workflow itself decides whether anything is promoted. Remove this then.
+  systemd.user.services.promote-dispatch = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    Unit = {
+      Description = "Start the mlzw repos' auto-promote";
+      ConditionPathExists = "${config.home.homeDirectory}/github.com/mlzw-dev/mlzw-infra/scripts/agent-gh-token.sh";
+    };
+    Service = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "promote-dispatch" ''
+        set -euo pipefail
+        GH_TOKEN="$("$HOME/github.com/mlzw-dev/mlzw-infra/scripts/agent-gh-token.sh")"
+        export GH_TOKEN
+        failed=0
+        for repo in communications database identity messaging minerva; do
+          gh workflow run auto-promote.yaml -R "mlzw-dev/mlzw-$repo" --ref master || failed=1
+        done
+        exit "$failed"
+      '';
+      Environment = "PATH=/etc/profiles/per-user/miguel/bin:/run/current-system/sw/bin";
+    };
+  };
+  systemd.user.timers.promote-dispatch = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    Unit.Description = "Hourly start of the mlzw repos' auto-promote";
+    Timer.OnCalendar = "*:41";
     Install.WantedBy = [ "timers.target" ];
   };
 }
