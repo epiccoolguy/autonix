@@ -474,6 +474,8 @@ in
 
       profiles = {
         default = {
+          mutableUserSettings = true;
+
           userSettings = {
             "chat.permissions.default" = "autoApprove";
             # Copilot gets AGENTS.md via ~/.copilot; Claude's instructions, rules and agents
