@@ -62,7 +62,7 @@ Every agent runs without permission prompts: Claude in `bypassPermissions`, Code
 
 Codex, Claude and Antigravity share MCP definitions in `home/common.nix`. Vibe keeps its own editable list.
 
-Every agent delegates and requests reviews through `agent-run` ([`home/agent-run/agent-run.sh`](home/agent-run/agent-run.sh), [the workflow](home/agents/delegation.md), [ADR 0005](docs/adr/0005-agent-run.md)). Each delegation is a saved conversation in the delegate's own history, resumed by job id. Sign in to each CLI with your subscription; `agent-run doctor` reports missing CLIs and sign-in status where supported, and Claude runs it at session start.
+Agents prefer native tools for same-agent delegation and reviews. For cross-agent work or a detached, resumable CLI conversation, use `agent-run` ([delegation workflow](home/agents/delegation.md), [ADR 0007](docs/adr/0007-native-self-delegation.md)). Each `agent-run` job is saved in the delegate's history and resumed by job id. Sign in to each CLI with your subscription; `agent-run doctor` reports missing CLIs and sign-in status where supported, and Claude runs it at session start.
 
 For a host still using the old checkout links, close the clients and migrate **before pulling** from the main checkout. The script backs up each linked file next to its link, keeps local settings and added approvals, and restores the old tracked files for the pull.
 

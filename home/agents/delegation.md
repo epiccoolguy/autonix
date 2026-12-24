@@ -1,8 +1,13 @@
-# Delegating to other agents
+# Delegating work
 
 Claude, Codex, Gemini (Antigravity, `agy`), Mistral (Vibe) and GitHub Copilot give you different model families: they catch what you miss in review, and they can implement well-specified slices while you keep the plan. Every one of them can orchestrate the others with `agent-run`. You stay accountable for everything that merges. A delegate does only its brief: no commits, pushes, PRs or further delegation unless the brief says so.
 
 If your brief starts with "You are a delegate", you are a delegate: ignore this file and do only the brief.
+
+## Choose how to delegate
+
+- **Same agent:** Prefer the current host's native subagent or review tool for bounded self-delegation and same-agent reviews. Use `agent-run` for the same agent only when native delegation is unavailable or unsuitable, for example when you need a detached, resumable CLI conversation.
+- **Another agent family:** Use `agent-run` to delegate or get an independent review. Changing the model in a native subagent is not a substitute for a cross-agent review.
 
 ## agent-run
 
@@ -30,8 +35,7 @@ Keep `wait --timeout` below your shell's own per-call limit.
 
 - Codex: reviews, diagnosis, research, and slices needing design judgment. Its model tiers: newest `-sol` for judgment, `-luna` for mechanical work, from `jq -r '[.models[] | select(.visibility=="list") | .slug | select(endswith("-sol"))][0]' ~/.codex/models_cache.json`.
 - Claude, Gemini or Mistral: well-specified slices.
-- Copilot: the spare when the others are busy or unavailable, and the only agent on Copilot-only hosts.
-- Same family as you only when the others are unavailable.
+- Copilot: the spare when the others are busy or unavailable, and the only family on Copilot-only hosts.
 
 ## Delegating implementation
 
@@ -51,22 +55,23 @@ For diagnosis (after two failed fix attempts, or when the root cause stays uncle
 
 ## Delegating whole work items
 
-When a session has several independent work items (each its own PR, in its own files), give each to a delegate in its own worktree, running in parallel, and keep the plan, the coordination and the report yourself. Its brief says it owns the work item end to end: implement, run the checks, run `agent-run review` sequentially, open the PR and merge it on green. Include what it cannot see: the owner's words, the repo rules that bite, scope, and who owns neighboring work. Check for a concurrent session working the same items first. Treat its report as a claim: verify the merge and the live state yourself, then clean up its worktree and branches.
+When a session has several independent work items (each its own PR, in its own files), give each to a delegate in its own worktree, running in parallel, and keep the plan, the coordination and the report yourself. Its brief says it owns the work item end to end: implement, run the checks, follow the PR review workflow below, open the PR and merge it on green. Include what it cannot see: the owner's words, the repo rules that bite, scope, and who owns neighboring work. Check for a concurrent session working the same items first. Treat its report as a claim: verify the merge and the live state yourself, then clean up its worktree and branches.
 
 ## Integrating a slice
 
 1. Treat the delegate's report as a claim. Run `git status` and revert its changes outside the brief's scope; check `git log` and `git reflog` show no new commits and nothing was pushed.
-2. Review the diff against the plan and the surrounding code. Fix small issues yourself; send larger ones back with `--resume <job>` - after 2 rounds, take over.
+2. Review the diff against the plan and the surrounding code. Fix small issues yourself; send larger ones back to the delegate (`--resume <job>` for `agent-run`) - after 2 rounds, take over.
 3. Rerun the checks and commit under the usual conventions.
 
 ## Reviewing every PR
 
-Before opening or updating any PR, after your own review, run `agent-run review --from <you>` from the worktree. It starts up to three of this host's other agents on their preferred or default models (`--deep` for complex or high-risk changes), each as a resumable job, and moves to a spare agent when one is unavailable. On a host with no other agent (Copilot-only), it starts one fresh conversation of your own agent. Wait for every job it prints.
+Before opening or updating any PR, after your own review:
 
-1. For risky changes (GitOps, auth, secrets, data migrations), add `--risk "<what to challenge>"`.
-2. Fix valid findings and rerun the checks. To question a finding, resume that reviewer's job. For each dismissed finding, say why in the PR description; a dismissed P0 or P1 also goes in your final report.
-3. Re-review after substantial fixes, at most 2 rounds. Skip it when an update is a pure rebase.
-4. Copy each "X skipped: reason" line from `wait` into the PR description. If every reviewer is unavailable, review the diff with a fresh subagent of your own instead.
+1. If other agent families are available, run `agent-run review --from <you>` from the worktree. It starts up to three other agents and moves to a spare when one is unavailable. Use `--deep` for complex or high-risk changes. Wait for every job and copy each "X skipped: reason" line into the PR description.
+2. If you have no other agent family (for example, on a Copilot-only host), or no reviewer returns a review, use a fresh native reviewer. Give it the branch diff and ask it to report material findings without editing files. If native review is unavailable, launch a fresh same-agent CLI job with `agent-run start <you>` and the same review brief.
+3. For risky changes (GitOps, auth, secrets, data migrations), give the reviewer a specific risk to challenge (`--risk "<what to challenge>"` for `agent-run review`).
+4. Fix valid findings and rerun the checks. To question a finding, follow up with that reviewer when possible. For each dismissed finding, say why in the PR description; a dismissed P0 or P1 also goes in your final report.
+5. Re-review after substantial fixes, at most 2 rounds. Skip it when an update is a pure rebase.
 
 ## When something breaks
 
