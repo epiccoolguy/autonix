@@ -1,6 +1,6 @@
 # 0005. One launcher for cross-agent delegation
 
-Status: accepted. Supersedes [0004](0004-vibe-delegation.md).
+Status: accepted. Supersedes [0004](0004-vibe-delegation.md). The same-agent routing policy is amended by [0007](0007-native-self-delegation.md).
 
 ## Context
 
