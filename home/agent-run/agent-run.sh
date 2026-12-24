@@ -376,7 +376,7 @@ gc() {
 }
 
 doctor() {
-  local a k out bad=0
+  local a k bad=0
   for k in "${api_keys[@]}"; do
     [ -z "${!k:-}" ] || { echo "$k is set: agents would bill per token instead of using your subscription"; bad=1; }
   done
@@ -385,12 +385,12 @@ doctor() {
     case $a in
       claude) claude auth status 2>/dev/null | jq -e '.loggedIn and .authMethod == "claude.ai"' >/dev/null || { echo "claude: not signed in with a subscription"; bad=1; } ;;
       codex) codex login status 2>&1 | grep -q ChatGPT || { echo "codex: not signed in with ChatGPT"; bad=1; } ;;
-      copilot) out=$(copilot sessions list --remote --limit 1 2>&1) || { echo "copilot: sign-in check failed: $(tail -n1 <<<"$out")"; bad=1; } ;;
+      copilot) echo "copilot: sign-in is checked when a job runs" ;;
       gemini) agy login --status >/dev/null 2>&1 || { echo "gemini: agy is not signed in"; bad=1; } ;;
       mistral) jq -e '.mechanism == "oidc"' "$HOME/.vibe/auth_mechanism.json" >/dev/null 2>&1 || { echo "mistral: not signed in with a Mistral account"; bad=1; } ;;
     esac
   done
-  [ "$bad" = 1 ] || [ ! -t 1 ] || echo "agent-run: all agents ready"
+  [ "$bad" = 1 ] || [ ! -t 1 ] || echo "agent-run: all available checks passed"
   return "$bad"
 }
 

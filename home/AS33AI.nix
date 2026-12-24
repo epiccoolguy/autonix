@@ -39,6 +39,7 @@ in
 
   home.username = "AS33AI";
   home.homeDirectory = "/Users/AS33AI";
+  home.sessionPath = [ "/opt/homebrew/bin" ];
 
   programs.git.settings.user.email = "miguel.lo-a-foe@nn.nl";
 
