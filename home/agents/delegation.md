@@ -70,4 +70,4 @@ Before opening or updating any PR, after your own review, run `agent-run review 
 
 ## When something breaks
 
-Run `agent-run doctor`: it reports agents that are missing or not signed in with a subscription, and API-key variables that would bill per token.
+Run `agent-run doctor`: it reports missing CLIs, sign-in status where supported, and API-key variables that would bill per token. Copilot sign-in is checked when a job runs because its CLI has no non-interactive sign-in status command.

@@ -42,6 +42,7 @@ echo codex-answer >"\$out"
 EOF
 stub copilot <<EOF
 $common
+if [ "\${1:-}" = sessions ]; then echo "unrecognized subcommand 'list'" >&2; exit 1; fi
 for a; do [ "\$a" != "\${STUB_NOMODEL:-none}" ] || { echo "Execution failed: Model \"\$a\" is not available." >&2; exit 1; }; done
 echo copilot-answer
 EOF
@@ -188,6 +189,8 @@ grep -q "^codex skipped:" <<<"$out" && grep -q vibe-answer <<<"$out" || fail "re
 
 # Copilot runs as a saved, resumable session without prompts.
 reset
+out=$(env -u ANTHROPIC_API_KEY -u OPENAI_API_KEY AGENT_RUN_AGENTS=copilot "$agent_run" doctor)
+grep -q 'copilot: sign-in is checked when a job runs' <<<"$out" || fail "Copilot doctor reported a false sign-in result: $out"
 job=$("$agent_run" start copilot --cwd work -- task)
 out=$("$agent_run" wait "$job" --timeout 20)
 grep -q copilot-answer <<<"$out" || fail "copilot answer missing"

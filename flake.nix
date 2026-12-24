@@ -335,6 +335,12 @@
                   ++ map (a: "${host} enables ${a}, which it does not install") (
                     lib.subtractLists (installed h.config) enabled
                   )
+                  ++ lib.optional (
+                    lib.elem "copilot-cli" (map (x: x.name or x) (h.config.homebrew.casks or [ ]))
+                    && lib.any (
+                      u: lib.elem "copilot" u.autonix.agents && !(lib.elem "/opt/homebrew/bin" u.home.sessionPath)
+                    ) (lib.attrValues h.config.home-manager.users)
+                  ) "${host} installs copilot-cli without Homebrew's bin directory on the Copilot user's PATH"
                 ) (self.darwinConfigurations // self.nixosConfigurations)
               );
             in
