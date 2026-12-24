@@ -6,8 +6,8 @@ If your brief starts with "You are a delegate", you are a delegate: ignore this 
 
 ## Choose how to delegate
 
-- **Same agent:** Prefer the current host's native subagent or review tool for bounded self-delegation and same-agent reviews. Use `agent-run` for the same agent only when native delegation is unavailable or unsuitable, for example when you need a detached, resumable CLI conversation.
-- **Another agent family:** Use `agent-run` to delegate or get an independent review. Changing the model in a native subagent is not a substitute for a cross-agent review.
+- **Same agent:** Prefer a native delegate (the current agent's subagent or review tool) for bounded self-delegation and same-agent reviews. Use `agent-run` for the same agent only when native delegation is unavailable or unsuitable, for example when you need a detached, resumable CLI conversation.
+- **Another agent family:** Use `agent-run` to delegate or get an independent review. Changing a native delegate's model is not a substitute for a cross-agent review.
 
 ## agent-run
 
@@ -55,7 +55,7 @@ For diagnosis (after two failed fix attempts, or when the root cause stays uncle
 
 ## Delegating whole work items
 
-When a session has several independent work items (each its own PR, in its own files), give each to a delegate in its own worktree, running in parallel, and keep the plan, the coordination and the report yourself. Its brief says it owns the work item end to end: implement, run the checks, follow the PR review workflow below, open the PR and merge it on green. Include what it cannot see: the owner's words, the repo rules that bite, scope, and who owns neighboring work. Check for a concurrent session working the same items first. Treat its report as a claim: verify the merge and the live state yourself, then clean up its worktree and branches.
+When a session has several independent work items (each its own PR, in its own files), give each to a delegate in its own worktree, running in parallel, and keep the plan, the coordination and the report yourself. Its brief authorizes it to implement and commit, run the checks, start reviews by following "Reviewing every PR" in `~/.config/agents/delegation.md`, push, open the PR and merge it on green. Include what it cannot see: the owner's words, the repo rules that bite, scope, and who owns neighboring work. Check for a concurrent session working the same items first. Treat its report as a claim: verify the merge and the live state yourself, then clean up its worktree and branches.
 
 ## Integrating a slice
 
@@ -65,13 +65,12 @@ When a session has several independent work items (each its own PR, in its own f
 
 ## Reviewing every PR
 
-Before opening or updating any PR, after your own review:
+Before opening or updating any PR, after your own review, choose the review depth and risk. For complex or high-risk changes, use `--deep` in CLI jobs and the profile's `deep` model in native delegates when one is configured. For risky changes (GitOps, auth, secrets, data migrations), name the risk to challenge in the brief, or pass `--risk "<what to challenge>"` to `agent-run review`.
 
-1. If other agent families are available, run `agent-run review --from <you>` from the worktree. It starts up to three other agents and moves to a spare when one is unavailable. Use `--deep` for complex or high-risk changes. Wait for every job and copy each "X skipped: reason" line into the PR description.
-2. If you have no other agent family (for example, on a Copilot-only host), or no reviewer returns a review, use a fresh native reviewer. Give it the branch diff and ask it to report material findings without editing files. If native review is unavailable, launch a fresh same-agent CLI job with `agent-run start <you>` and the same review brief.
-3. For risky changes (GitOps, auth, secrets, data migrations), give the reviewer a specific risk to challenge (`--risk "<what to challenge>"` for `agent-run review`).
-4. Fix valid findings and rerun the checks. To question a finding, follow up with that reviewer when possible. For each dismissed finding, say why in the PR description; a dismissed P0 or P1 also goes in your final report.
-5. Re-review after substantial fixes, at most 2 rounds. Skip it when an update is a pure rebase.
+1. If other agent families are available, run `agent-run review --from <you>` from the worktree with the chosen options. It starts up to three other agents and moves to a spare when one is unavailable. Wait for every job and copy each "X skipped: reason" line into the PR description. A same-agent CLI fallback does not count as a cross-agent review.
+2. If no cross-agent reviewer returns a review, including when no other family is available, use a fresh native delegate. Give it the branch diff and ask for material findings only, most severe first: P0-P3 severity, file:line, the defect, a concrete failure scenario and the fix. Ask it to say if there are no findings and not to edit files. If native delegation is unavailable or cannot select the required model, pass the same brief to `agent-run start <you>` in the worktree, with `--deep` for complex or high-risk changes, and wait for the result.
+3. Fix valid findings and rerun the checks. To question a finding, follow up with that reviewer when possible. For each dismissed finding, say why in the PR description; a dismissed P0 or P1 also goes in your final report.
+4. Re-review after substantial fixes, at most 2 rounds. Skip it when an update is a pure rebase.
 
 ## When something breaks
 
