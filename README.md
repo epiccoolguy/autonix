@@ -34,6 +34,8 @@ Then sign in once on the desktop with separate per-machine logins (`gh auth logi
 
 For the mlzw MCP servers, turn on 1Password's Settings > Developer > "Use the SSH agent" (ssh to the cluster nodes goes through it), then mint this machine's own agent credentials from a clone of mlzw-infra (`git clone https://github.com/mlzw-dev/mlzw-infra`, which the shell's `git` wrapper puts in `~/github.com/mlzw-dev/mlzw-infra`): `scripts/build-agent-kubeconfig.sh`, then `mlzw-admin bash -c 'ARGOCD_BOOTSTRAP_KUBECONFIG="$KUBECONFIG" scripts/build-argocd-agent-token.sh'` and `mlzw-admin bash -c 'ARGOCD_BOOTSTRAP_KUBECONFIG="$KUBECONFIG" scripts/build-argocd-agent-token.sh agent'` (the agents' Argo CD write account), then `scripts/build-grafana-agent-token.sh`. The first Argo CD tokens need the admin kubeconfig: the agent kubeconfig can't write `argocd-secret`, and `argocd --core` then retries forever instead of failing. A weekly timer renews them from that clone, and a new shell says if a renewal failed. `GITHUB_PAT` in `~/.env` is a classic GitHub personal access token created by hand, one per machine, with the `repo` and `read:org` scopes and a 90-day expiry.
 
+The desktop also runs the daily mlzw Renovate triage (`systemctl --user status renovate-triage`), which needs two more hand-made entries in `~/.env`: `TRIAGE_CLAUDE_OAUTH_TOKEN`, from `claude setup-token`, and `GRYPE_REGISTRY_AUTH_AUTHORITY=ghcr.io`, `GRYPE_REGISTRY_AUTH_USERNAME` and `GRYPE_REGISTRY_AUTH_PASSWORD`, a classic GitHub token with only `read:packages`. Both last a year.
+
 Update using the following command:
 
 ```sh

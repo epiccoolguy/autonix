@@ -497,10 +497,13 @@ in
   # only, and only with no arguments or options first: before a subcommand such as `logs` or
   # `attach`, --chrome breaks its dispatch. `claude "prompt"` therefore runs without it; telling a
   # prompt from a subcommand would need a list of subcommands, which go stale (some are unlisted).
-  # Also the desktop's failed-renewal notice (renew-agent-tokens above).
+  # Also the desktop's notices of a failed renewal (above) or triage (below).
   programs.zsh.initContent = lib.mkIf pkgs.stdenv.hostPlatform.isLinux ''
     if [[ -o interactive ]] && systemctl --user --quiet is-failed renew-agent-tokens.service; then
       print -u2 "mlzw agent token renewal failed: journalctl --user -u renew-agent-tokens, then systemctl --user start renew-agent-tokens"
+    fi
+    if [[ -o interactive ]] && systemctl --user --quiet is-failed renovate-triage.service; then
+      print -u2 "mlzw Renovate triage failed: journalctl --user -u renovate-triage, then systemctl --user start renovate-triage"
     fi
     claude() {
       if (( $# == 0 )) || [[ $1 == -* ]]; then
@@ -518,6 +521,8 @@ in
   # origin/master, so the state of the working checkout (a branch, a detached HEAD) never blocks it.
   # Claude signs in with the long-lived `claude setup-token` token, which the owner keeps in the
   # login keychain (service claude-code-oauth-token); an interactive sign-in expires within weeks.
+  # This is the fallback: the desktop runs it at 05:00 (below), and the skill's first step stops this
+  # run when that one succeeded or is still going (mlzw-infra scripts/triage-run.sh).
   launchd.agents.renovate-triage = {
     enable = pkgs.stdenv.hostPlatform.isDarwin;
     config = {
@@ -556,5 +561,46 @@ in
       StandardOutPath = "${config.home.homeDirectory}/Library/Logs/renovate-triage.log";
       StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/renovate-triage.log";
     };
+  };
+
+  # The desktop's daily triage, the one that normally runs. As on the Mac, from its own clone; the
+  # owner keeps both tokens in ~/.env (README), and only those lines reach the run. With an argument,
+  # e.g. dry-run, the script passes it to the skill.
+  systemd.user.services.renovate-triage = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    Unit = {
+      Description = "mlzw Renovate triage";
+      # Skipped until the owner mints this machine's credentials (README).
+      ConditionPathExists = "${config.home.homeDirectory}/.kube/agent.mlzw.config";
+    };
+    Service = {
+      Type = "oneshot";
+      # A run can watch a database roll until the next morning; a hung one must not outlive the next start.
+      TimeoutStartSec = "23h 30min";
+      ExecStart = pkgs.writeShellScript "renovate-triage" ''
+        set -euo pipefail
+        set -a
+        source <(grep '^GRYPE_REGISTRY_AUTH_[A-Z]*=' "$HOME/.env")
+        set +a
+        CLAUDE_CODE_OAUTH_TOKEN="$(sed -n 's/^TRIAGE_CLAUDE_OAUTH_TOKEN=//p' "$HOME/.env")"
+        [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || { echo "no TRIAGE_CLAUDE_OAUTH_TOKEN in ~/.env" >&2; exit 1; }
+        export CLAUDE_CODE_OAUTH_TOKEN
+        dir="$HOME/.local/state/renovate-triage/mlzw-infra"
+        [ -d "$dir/.git" ] || git clone -q https://github.com/mlzw-dev/mlzw-infra.git "$dir"
+        cd "$dir"
+        git fetch -q origin
+        git checkout -q -f --detach origin/master
+        git clean -qfd
+        claude -p "/renovate-triage $*" --allowedTools "Bash Read Grep Glob Skill"
+      '';
+      Environment = "PATH=${pkgs.nodejs}/bin:/etc/profiles/per-user/miguel/bin:/run/current-system/sw/bin";
+    };
+  };
+  systemd.user.timers.renovate-triage = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    Unit.Description = "Daily mlzw Renovate triage";
+    Timer = {
+      OnCalendar = "05:00";
+      Persistent = true;
+    };
+    Install.WantedBy = [ "timers.target" ];
   };
 }
