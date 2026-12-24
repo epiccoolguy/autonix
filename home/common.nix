@@ -742,6 +742,8 @@ in
         read_only = true;
         kubeconfig = "${config.home.homeDirectory}/.kube/agent.mlzw.config";
         cluster_provider_strategy = "disabled";
+        # Prints the kubeconfig, token included, into the transcript.
+        disabled_tools = [ "configuration_view" ];
       };
 
   # Claude Code plugins, linked into ~/.claude/skills as personal plugins and pinned by the
