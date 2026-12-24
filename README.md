@@ -73,6 +73,10 @@ git pull --ff-only
 switch
 ```
 
+## VS Code settings
+
+On macOS, `switch` merges `programs.vscode.profiles.default.userSettings` into VS Code's writable `settings.json`. Undeclared local settings stay; declared values win and declared lists replace local ones. Each merge strips comments from the file, and a file that does not parse stops the Home Manager activation. Removing a declaration leaves its last value on disk, so remove it from the local file too.
+
 ## pnpm
 
 During `switch`, Home Manager uses the nixpkgs pnpm to install a user-local pnpm 12 if the available version is below 12.16. An update failure warns without blocking activation. The user-local binary takes precedence on `PATH`; project version pins still apply.
