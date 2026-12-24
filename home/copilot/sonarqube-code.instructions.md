@@ -7,6 +7,8 @@ description: "Checks code changes and commits with SonarQube for IDE, the sonar 
 
 Run these checks before committing code changes, whether or not a pull request is planned. CI's SonarQube analysis and Quality Gate remain authoritative.
 
+The local secret scan is `sonar analyze secrets`. `sonarqube_analyzeFile` is provided by SonarQube for IDE, not the CLI. `sonar-scanner` is the project scanner and requires project configuration; it is not a substitute for IDE findings. Use the read-only Sonar MCP for server-side issue and quality-gate lookups when it starts successfully. It uses the CLI's Keychain login and the local Podman-backed transport.
+
 1. For each changed source file, call `sonarqube_analyzeFile` (SonarQube for IDE), then read its findings with `problems` for that file. Findings arrive asynchronously; if only compiler errors are listed, check again. If the tool is unavailable outside VS Code, skip this step and say so.
 2. Run `sonar analyze secrets <changed-files>` to scan the files before committing. Do not assume the global pre-push hook covers repositories with a local `core.hooksPath` (such as Husky).
 3. If checks find issues, fix them and repeat until clean, or summarize the remaining findings for the user before committing.

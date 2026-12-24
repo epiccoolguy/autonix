@@ -14,10 +14,12 @@ Tested against sonarqube.insim.biz (Enterprise 2026.5.2):
 - The global Sonar pre-push hook sets `core.hooksPath` globally; Husky repositories set a local `core.hooksPath`, so the hook does not run in them.
 - Docker Hub is blocked by corporate network policy. `nn-docker.artifactory.insim.biz` is the documented corporate Docker registry; its unauthenticated `/v2/` endpoint returns 401.
 - The SonarQube MCP image pulls successfully through the `docker.io` registry rewrite to Artifactory. The read-only MCP starts, exposes project/issue/quality-gate tools, and a project search succeeds against the corporate server.
+- The hosted MCP health endpoint returns HTTP 503 on the corporate SonarQube server. A smoke test found empty `/etc/subuid` and `/etc/subgid` mappings in the rootless Podman VM, preventing the container-backed transport from starting.
 
 ## Decision
 
 - The `sonar` and `sonar-scanner` CLIs are installed from nixpkgs in the corporate Home Manager profile.
+- Use the container-backed MCP while hosted MCP is unavailable. Keep Podman rootless, provision the VM's `core` user with subordinate UID/GID range `100000:65536`, then run `podman system migrate` once after the mapping is added so rootless containers inherit it.
 - Code issues: agents run `sonarqube_analyzeFile` on changed files before pushing.
 - Secrets: agents run `sonar analyze --base <base-branch>`; the global pre-push hook covers repositories without a local `core.hooksPath`.
 - Server context: the VS Code profile `mcp.json` is Home Manager-managed and runs `sonar run mcp --read-only`, reusing the CLI's Keychain login. No token is stored in a file.
@@ -67,4 +69,6 @@ sequenceDiagram
 - Podman trusts the full host bundle, not an extracted individual root, and redirects Docker Hub image references to the documented Artifactory registry. Artifactory authentication is deliberately not stored in Nix.
 - The Artifactory registry endpoint returned 401 to an unauthenticated probe, but the configured SonarQube MCP image pull succeeded without an interactive login.
 - The maintained host CA bundle is synchronized to the Podman machine during Home Manager activation. If no Podman machine exists, activation reports that synchronization was skipped.
+- Home Manager activation also provisions the rootless Podman subordinate ID range and marks the migration only after `podman system migrate` succeeds. That migration stops running rootless containers, so the first activation that adds the mappings interrupts them.
+- Hosted Sonar MCP is not enabled on the corporate server; the CLI's container-backed transport is used instead.
 - Agent instructions are advisory; CI remains the enforcement point.

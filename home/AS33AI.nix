@@ -134,6 +134,9 @@ in
     set -euo pipefail
     podman='${podman}'
     machine='${podmanMachine}'
+    subidRange='100000-165535'
+    subidEntry='core:100000:65536'
+    migrationMarker='/var/lib/autonix/podman-rootless-idmap-v1'
     machineState=$("$podman" machine inspect --format '{{.State}}' "$machine" 2>/dev/null || true)
     if [ -z "$machineState" ]; then
       echo "Podman machine '$machine' not found; CA bundle and registry mirror were not synced." >&2
@@ -149,6 +152,23 @@ in
         fi
       }
       trap stopStartedMachine EXIT
+
+      # Rootless Podman applies subordinate ID changes after its state is migrated.
+      mappingChanged=0
+      if ! "$podman" machine ssh "$machine" sudo grep -qxF "$subidEntry" /etc/subuid; then
+        "$podman" machine ssh "$machine" sudo usermod --add-subuids "$subidRange" core
+        mappingChanged=1
+      fi
+      if ! "$podman" machine ssh "$machine" sudo grep -qxF "$subidEntry" /etc/subgid; then
+        "$podman" machine ssh "$machine" sudo usermod --add-subgids "$subidRange" core
+        mappingChanged=1
+      fi
+      if [ "$mappingChanged" -eq 1 ] || ! "$podman" machine ssh "$machine" sudo test -f "$migrationMarker"; then
+        echo "Migrating rootless Podman to use the configured subordinate ID ranges..." >&2
+        "$podman" machine ssh "$machine" podman system migrate
+        "$podman" machine ssh "$machine" sudo mkdir -p /var/lib/autonix
+        "$podman" machine ssh "$machine" sudo touch "$migrationMarker"
+      fi
 
       syncFile() {
         sourceFile=$1
