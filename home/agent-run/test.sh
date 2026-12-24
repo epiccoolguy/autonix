@@ -181,11 +181,14 @@ STUB_EMPTYID=1 "$agent_run" start gemini --resume "$job" -- again >/dev/null
 "$agent_run" wait "$job" --timeout 20 >/dev/null 2>&1 || true
 [ "$(cat "state/$job/session")" = agy-conv-1 ] || fail "empty id replaced the conversation"
 
-# A reviewer that hits its limit falls back to the caller's family when no other is free.
+# With every other family unavailable, a review fails instead of falling back to the caller's own.
 reset
-jobs=$(AGENT_RUN_AGENTS="claude codex gemini mistral" STUB_FAIL=codex "$agent_run" review --from mistral --base HEAD --cwd work)
-out=$("$agent_run" wait $jobs --timeout 20 2>/dev/null) || true
-grep -q "^codex skipped:" <<<"$out" && grep -q vibe-answer <<<"$out" || fail "review fallback did not run: $out"
+rc=0
+jobs=$(AGENT_RUN_AGENTS="codex mistral" STUB_FAIL=codex "$agent_run" review --from mistral --base HEAD --cwd work)
+out=$("$agent_run" wait $jobs --timeout 20 2>/dev/null) || rc=$?
+grep -q "^codex skipped:" <<<"$out" || fail "review skip not reported: $out"
+[ "$rc" = 1 ] || fail "review without a reviewer exited $rc, not 1: $out"
+! ls calls/vibe.* 2>/dev/null || fail "review fell back to the caller's own family"
 
 # Copilot runs as a saved, resumable session without prompts.
 reset

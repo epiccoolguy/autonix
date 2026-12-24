@@ -8,7 +8,7 @@ On the Copilot-only corporate host, `agent-run review` launches another Copilot 
 
 ## Decision
 
-Use the current agent's native subagent or review tool for same-agent work when it fits. Use `agent-run` for cross-agent work, including PR reviews when other families are available, and for detached or resumable CLI conversations. If no cross-agent reviewer returns a review, prefer a native reviewer to a same-agent CLI job.
+Use the current agent's native subagent or review tool for same-agent work when it fits. Use `agent-run` for cross-agent work, including PR reviews when other families are available, and for detached or resumable CLI conversations. If no cross-agent reviewer returns a review, prefer a native reviewer to a same-agent CLI job; `agent-run review` therefore never falls back from another agent to the caller's own.
 
 ```mermaid
 flowchart LR
@@ -24,4 +24,4 @@ flowchart LR
 
 ## Consequences
 
-All hosts share the same routing policy. Native delegates can return findings directly to their parent when the client supports it. The launcher, job history, and existing CLI fallback behavior are unchanged.
+All hosts share the same routing policy. Native delegates can return findings directly to their parent when the client supports it. When every other agent is unavailable, `agent-run review` reports the skips and fails, so the caller runs one native review instead of up to three CLI self-reviews. On a host with no other agent it still starts one fresh conversation of the caller's own.
