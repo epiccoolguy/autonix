@@ -211,16 +211,9 @@ start() {
     echo "${name:-delegate:$job}" >"$dir/name"
     echo "${cwd:-$PWD}" >"$dir/cwd"
     if [ -n "$fallback" ]; then
-      # Other families first; the caller's own family only as the last resort.
-      {
-        for a in $(enabled); do
-          case " ${agent%%:*} ${AGENT_RUN_FROM:-} ${AGENT_RUN_BUSY:-} " in *" $a "*) ;; *) echo "$a" ;; esac
-        done
-        case " ${agent%%:*} ${AGENT_RUN_BUSY:-} " in
-          *" ${AGENT_RUN_FROM:-none} "*) ;;
-          *) [[ " $(enabled | tr '\n' ' ') " != *" ${AGENT_RUN_FROM:-none} "* ]] || echo "$AGENT_RUN_FROM" ;;
-        esac
-      } >"$dir/fallback"
+      for a in $(enabled); do
+        case " ${agent%%:*} ${AGENT_RUN_FROM:-} ${AGENT_RUN_BUSY:-} " in *" $a "*) ;; *) echo "$a" ;; esac
+      done >"$dir/fallback"
     fi
   fi
   [ -z "$cwd" ] || echo "$cwd" >"$dir/cwd"
