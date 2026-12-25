@@ -51,7 +51,7 @@ case "$1 $2" in
 "pr create" | "pr edit") while [ "$1" != --body ]; do shift; done; echo "$2" >"$STUB/body" ;;
 "workflow run") git ls-remote origin "refs/heads/${*: -1}" | cut -f1 >>"$STUB/checked" ;;
 "run list") while [ "$1" != --commit ]; do shift; done; echo "$2" ;;
-"pr merge") while [ "$1" != --match-head-commit ]; do shift; done; git show "$2:flake.lock" >"$STUB/merged" ;;
+"pr merge") while [ "$1" != --match-head-commit ]; do shift; done; git show "$2:flake.lock" >"$STUB/merged"; git show "$2:windows/lock.json" >"$STUB/merged-windows" ;;
 *) echo "unexpected gh $*" >&2; exit 9 ;;
 esac
 """
@@ -87,6 +87,9 @@ class DailyUpdate(unittest.TestCase):
         await_check.write_text(await_check.read_text().replace("/usr/bin/env bash", BASH, 1))
         self.lockfile = self.repo / "flake.lock"
         self.lockfile.write_text(lock(nixpkgs="old", tool="old"))
+        self.windows_pins = self.repo / "windows/lock.json"
+        self.windows_pins.parent.mkdir()
+        self.windows_pins.write_text("old\n")
         self.git("add", "-A")
         self.git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "base")
         self.git("remote", "add", "origin", str(self.root / "origin.git"))
@@ -99,6 +102,7 @@ class DailyUpdate(unittest.TestCase):
 
     def update(self, new_lock: str, **env: str) -> int:
         self.lockfile.write_text(new_lock)
+        self.windows_pins.write_text("new\n")
         result = subprocess.run(
             [sys.executable, "scripts/create_pr.py"],
             cwd=self.repo,
@@ -142,6 +146,7 @@ class DailyUpdate(unittest.TestCase):
         self.assertNotEqual(self.update(lock(nixpkgs="bad", tool="new")), 0, self.output)
         self.assertEqual(self.states(), ["failure", "success"])
         self.assertEqual(self.recorded("merged"), lock(nixpkgs="old", tool="new"))
+        self.assertEqual(self.recorded("merged-windows"), "new\n")
         failed = self.recorded("checked").split()[0]
         self.assertIn(f"actions/runs/{failed}", self.recorded("body"))
         self.assertIn("**tool**", self.recorded("body"))
