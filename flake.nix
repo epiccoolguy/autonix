@@ -329,7 +329,7 @@
               diff -r . "$TMPDIR/first"
 
               grep -q 'signingkey = local' .gitconfig
-              grep -q 'path = ~/.config/git/autonix' .gitconfig
+              test "$(sed -n 2p .gitconfig)" = $'\tpath = ~/.config/git/autonix'
               jaq -e '.model == "local-model" and .permissions.defaultMode == "bypassPermissions"' .claude/settings.json
               jaq -e '.numStartups == 3 and .projects["C:/Users/migue"].hasTrustDialogAccepted' .claude.json
               jaq --from toml -e '.approval_policy == "never" and (has("mcp_servers") | not)' .codex/config.toml
