@@ -28,7 +28,12 @@ pin_vibe() {
     jq -c '{vibe}' "$lock" >"$tmp/vibe.json"
     return
   fi
-  python=$(uv python list 3.14 --only-downloads --output-format json | jq -er '.[0].version') || return
+  # The pinned uv installs this Python, so when uv lags, only the previous one is sure to be known.
+  if [ -f "$tmp/uv.json" ]; then
+    python=$(uv python list 3.14 --only-downloads --output-format json | jq -er '.[0].version') || return
+  else
+    python=$(jq -r .vibe.python "$lock")
+  fi
   uv pip compile --quiet --no-header --generate-hashes --only-binary :all: \
     --default-index https://pypi.org/simple --python-platform x86_64-pc-windows-msvc \
     --python-version "$python" - <<<"mistral-vibe==$version" >"$tmp/partial" || return
@@ -37,13 +42,20 @@ pin_vibe() {
 }
 
 nix eval --json .#lib.windowsTools >"$tmp/wanted"
+lagging() { echo "::warning::$1: no Windows build of the new version; keeping the previous pin" >&2; }
+# First, because pin_vibe depends on the outcome.
+pin_download uv "$(jq -r .uv.url "$tmp/wanted")" || lagging uv
 declare -A pids
 while IFS=$'\t' read -r name url; do
-  if [ "$name" = vibe ]; then pin_vibe & else pin_download "$name" "$url" & fi
+  case "$name" in
+    uv) continue ;;
+    vibe) pin_vibe & ;;
+    *) pin_download "$name" "$url" & ;;
+  esac
   pids[$name]=$!
 done < <(jq -r 'to_entries[] | [.key, .value.url // ""] | @tsv' "$tmp/wanted")
 for name in "${!pids[@]}"; do
-  wait "${pids[$name]}" || echo "::warning::$name: no Windows build of the new version; keeping the previous pin" >&2
+  wait "${pids[$name]}" || lagging "$name"
 done
 # Tools without a new pin keep their entry; tools dropped from tools.nix lose it.
 jq -s -S --slurpfile old "$lock" --slurpfile wanted "$tmp/wanted" \

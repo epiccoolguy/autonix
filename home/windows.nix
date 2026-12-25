@@ -98,9 +98,11 @@ let
     errorEcho() { echo "switch-windows: $*" >&2; }
     ${pkgs.coreutils}/bin/cp -r --no-preserve=all ${instructions}/. ${windowsHome}/
     # Included first, so the user's own global Git settings win.
-    gitconfig=$(cat ${windowsHome}/.gitconfig 2>/dev/null || true)
+    gitconfig=
+    if [[ -e ${windowsHome}/.gitconfig ]]; then gitconfig=$(cat ${windowsHome}/.gitconfig); fi
     if [[ "$gitconfig" != *'~/.config/git/autonix'* ]]; then
-      printf '[include]\n\tpath = ~/.config/git/autonix\n%s\n' "$gitconfig" > ${windowsHome}/.gitconfig
+      printf '[include]\n\tpath = ~/.config/git/autonix\n%s\n' "$gitconfig" > ${windowsHome}/.gitconfig.new
+      mv -f ${windowsHome}/.gitconfig.new ${windowsHome}/.gitconfig
     fi
     ${merge {
       path = ".claude/settings.json";
