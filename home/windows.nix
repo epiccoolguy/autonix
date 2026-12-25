@@ -1,6 +1,7 @@
 # The agents on the Windows side of Miguels-Desktop, for work that needs Windows itself (ADR 0009).
 # Their settings and instructions derive from the ones in this profile and are copied, because
-# Windows can't follow links into the Nix store. `switch-windows` installs the CLIs.
+# Windows can't follow links into the Nix store. `switch-windows` applies them and installs the CLIs,
+# outside the Home Manager activation, so trouble on Windows can't fail the NixOS rebuild.
 {
   config,
   pkgs,
@@ -26,7 +27,7 @@ let
       cp ${file ".claude/CLAUDE.md"} $out/.claude/CLAUDE.md
       cp ${file ".claude/agents/code-reviewer.md"} $out/.claude/agents/code-reviewer.md
       cp ${./claude/statusline.sh} $out/.claude/statusline.sh
-      cp ${gitConfig} $out/.config/git/config
+      cp ${gitConfig} $out/.config/git/autonix
     ''
     +
       lib.concatMapStrings
@@ -64,7 +65,10 @@ let
       "preferredNotifChannel"
     ]
     // {
-      env.CLAUDE_CODE_GIT_BASH_PATH = ''C:\Users\migue\.local\share\autonix\git\current\bin\bash.exe'';
+      env = {
+        CLAUDE_CODE_GIT_BASH_PATH = ''C:\Users\migue\.local\share\autonix\git\current\bin\bash.exe'';
+        DISABLE_AUTOUPDATER = "1";
+      };
     };
 
   # MCP servers are left out: they need this profile's Nix paths and mlzw credentials.
@@ -88,58 +92,61 @@ let
       staticSettings = format.generate "windows-${baseNameOf path}" settings;
       mode = "600";
     };
+
+  settings = pkgs.writeShellScript "windows-agent-settings" ''
+    set -euo pipefail
+    errorEcho() { echo "switch-windows: $*" >&2; }
+    ${pkgs.coreutils}/bin/cp -r --no-preserve=all ${instructions}/. ${windowsHome}/
+    # Included, so the user's own global Git settings stay theirs.
+    ${lib.getExe pkgs.git} config --file ${windowsHome}/.gitconfig --replace-all \
+      include.path '~/.config/git/autonix' '^~/\.config/git/autonix$'
+    ${merge {
+      path = ".claude/settings.json";
+      settings = claudeSettings;
+    }}
+    ${merge {
+      path = ".claude.json";
+      settings.projects."C:/Users/migue".hasTrustDialogAccepted = true;
+    }}
+    ${merge {
+      path = ".codex/config.toml";
+      format = toml;
+      settings = codexSettings;
+    }}
+    ${merge {
+      path = ".vibe/config.toml";
+      format = toml;
+      settings = lib.importTOML ./vibe/config.toml // {
+        enable_update_checks = false;
+      };
+      jqOperation = ''
+        ($dynamic * $static)
+        | .applied_migrations = (($dynamic.applied_migrations // []) + $static.applied_migrations | unique)
+      '';
+    }}
+    ${merge {
+      path = ".vibe/trusted_folders.toml";
+      format = toml;
+      settings.trusted = [ ''C:\Users\migue'' ];
+      jqOperation = ''
+        {untrusted: []} + $dynamic | .trusted = ((.trusted // []) + $static.trusted | unique)
+      '';
+    }}
+    ${merge {
+      path = ".gemini/antigravity-cli/settings.json";
+      settings = lib.importJSON ./antigravity/settings.json // {
+        trustedWorkspaces = [ ''C:\Users\migue'' ];
+      };
+      jqOperation = ''
+        ($dynamic * $static)
+        | .trustedWorkspaces = (($dynamic.trustedWorkspaces // []) + $static.trustedWorkspaces | unique)
+        | if .permissions then del(.permissions.ask) else . end
+      '';
+    }}
+  '';
 in
 {
-  home.activation.windowsAgents = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    if [[ ! -w ${windowsHome} ]]; then
-      warnEcho "${windowsHome} is not writable; skipping the Windows agents' settings"
-    else
-      run ${pkgs.coreutils}/bin/cp -r --no-preserve=all ${instructions}/. ${windowsHome}/
-      ${merge {
-        path = ".claude/settings.json";
-        settings = claudeSettings;
-      }}
-      ${merge {
-        path = ".claude.json";
-        settings.projects."C:/Users/migue".hasTrustDialogAccepted = true;
-      }}
-      ${merge {
-        path = ".codex/config.toml";
-        format = toml;
-        settings = codexSettings;
-      }}
-      ${merge {
-        path = ".vibe/config.toml";
-        format = toml;
-        settings = lib.importTOML ./vibe/config.toml // {
-          enable_update_checks = false;
-        };
-        jqOperation = ''
-          ($dynamic * $static)
-          | .applied_migrations = (($dynamic.applied_migrations // []) + $static.applied_migrations | unique)
-        '';
-      }}
-      ${merge {
-        path = ".vibe/trusted_folders.toml";
-        format = toml;
-        settings.trusted = [ ''C:\Users\migue'' ];
-        jqOperation = ''
-          {untrusted: []} + $dynamic | .trusted = ((.trusted // []) + $static.trusted | unique)
-        '';
-      }}
-      ${merge {
-        path = ".gemini/antigravity-cli/settings.json";
-        settings = lib.importJSON ./antigravity/settings.json // {
-          trustedWorkspaces = [ ''C:\Users\migue'' ];
-        };
-        jqOperation = ''
-          ($dynamic * $static)
-          | .trustedWorkspaces = (($dynamic.trustedWorkspaces // []) + $static.trustedWorkspaces | unique)
-          | if .permissions then del(.permissions.ask) else . end
-        '';
-      }}
-    fi
-  '';
+  lib.autonix.windowsSettings = settings;
 
   home.packages = [
     (pkgs.writeShellApplication {
@@ -148,10 +155,13 @@ in
         curl
         jq
         libiconv
+        util-linux
       ];
       runtimeEnv = {
         WINDOWS_HOME = windowsHome;
+        SETTINGS = settings;
         LOCK = ../windows/lock.json;
+        REQUIREMENTS = ../windows/vibe-requirements.txt;
         ENVIRONMENT_PS1 = ../windows/environment.ps1;
       };
       text = builtins.readFile ../windows/switch-windows.sh;

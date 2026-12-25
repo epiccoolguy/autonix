@@ -3,9 +3,9 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Root = "$env:USERPROFILE\.local\share\autonix"
 
-foreach ($Tool in Get-ChildItem $Root -Directory) {
-    $Target = Join-Path $Tool.FullName (Get-Content "$($Tool.FullName)\version")
-    $Current = Join-Path $Tool.FullName 'current'
+foreach ($Version in Get-ChildItem "$Root\*\version") {
+    $Target = Join-Path $Version.DirectoryName (Get-Content $Version.FullName)
+    $Current = Join-Path $Version.DirectoryName 'current'
     if (Test-Path $Current) {
         if ((Get-Item $Current).Target -eq $Target) { continue }
         # Deletes the junction only; Remove-Item in PowerShell 5.1 can follow it.
@@ -21,7 +21,7 @@ function Set-UserVariable([string]$Name, [string]$Value) {
     }
 }
 
-$Managed = @("$env:USERPROFILE\.local\bin") + @('claude', 'codex\bin', 'agy', 'uv', 'gh\bin', 'git\cmd' | ForEach-Object {
+$Managed = @('claude', 'codex\bin', 'agy', 'vibe\bin', 'uv', 'gh\bin', 'git\cmd' | ForEach-Object {
     $Tool, $Bin = $_ -split '\\', 2
     (Join-Path "$Root\$Tool\current" $Bin).TrimEnd('\')
 })

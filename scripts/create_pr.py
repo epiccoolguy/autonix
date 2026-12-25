@@ -123,7 +123,7 @@ def main() -> int:
         run(["git", "config", "user.name", "github-actions[bot]"])
         run(["git", "config", "user.email", "github-actions[bot]@users.noreply.github.com"])
         run(["git", "checkout", "-B", branch])
-        run(["git", "add", str(lockfile), "windows/lock.json"])
+        run(["git", "add", str(lockfile), "windows"])
         run(["git", "commit", "-m", args.commit_message])
         run(["git", "push", "--force-with-lease", "--set-upstream", "origin", branch])
     except subprocess.CalledProcessError as e:
