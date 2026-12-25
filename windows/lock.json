@@ -1,8 +1,8 @@
 {
   "agy": {
-    "sha256": "9f3b942adc734bc916ee36238b067e23db4aa74da8e444358c0ce131b5e85a48",
-    "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6436761342181376/windows-x64/cli_windows_x64.exe",
-    "version": "1.6.3"
+    "sha256": "a96005a611213c9136a0d54c3b842076c2ee93ee7fd40455e24bd84da1203018",
+    "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/windows-x64/cli_windows_x64.exe",
+    "version": "1.6.4"
   },
   "claude": {
     "sha256": "3aa9da6362ba934b2fd096415918aab8281aa8c9d0fd03341477de9fbfaf5454",
@@ -25,9 +25,9 @@
     "version": "2.56.1"
   },
   "uv": {
-    "sha256": "b656d0fee47bfac6d2656743c74131b248aaadcfa7359fa0b0c05b07d8ed576a",
-    "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-pc-windows-msvc.zip",
-    "version": "0.13.13"
+    "sha256": "4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f",
+    "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip",
+    "version": "0.14.0"
   },
   "vibe": {
     "python": "3.14.10",
