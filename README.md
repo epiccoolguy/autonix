@@ -45,7 +45,7 @@ python3 scripts/update_flake_lock.py
 switch
 ```
 
-The repository also runs a daily GitHub Action that refreshes `flake.lock`, skips any source newer than 24 hours, validates the updated flake on macOS and Linux, and opens a pull request when the filtered lockfile changes.
+The repository also runs a daily GitHub Action that refreshes `flake.lock`, opens a pull request, builds every host on macOS and Linux, and merges when that passes. If a build fails, it tries once more with nixpkgs left at its current version and merges the rest; the run then still ends red, because nixpkgs is behind.
 
 ## Agent settings
 

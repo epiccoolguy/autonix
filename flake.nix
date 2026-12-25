@@ -346,6 +346,22 @@
             in
             assert lib.assertMsg (extra == [ ]) (lib.concatStringsSep "; " extra);
             pkgs.runCommand "agent-profiles" { } "touch $out";
+          daily-update =
+            let
+              pkgs = nixpkgs.legacyPackages.x86_64-linux;
+            in
+            pkgs.runCommand "daily-update-test"
+              {
+                nativeBuildInputs = [
+                  pkgs.git
+                  pkgs.jq
+                  pkgs.python3
+                ];
+              }
+              ''
+                python3 ${./scripts}/create_pr_test.py
+                touch "$out"
+              '';
           agent-run =
             let
               pkgs = nixpkgs.legacyPackages.x86_64-linux;

@@ -39,6 +39,7 @@ jobs:
             extra-substituters = https://cache.numtide.com
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
 
+      # scripts/await-check.sh knows this step by name.
       - name: Check flake and build all hosts
         shell: bash
         run: nix flake check 2>&1 | tee check.log
