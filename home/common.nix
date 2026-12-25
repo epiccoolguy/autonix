@@ -229,8 +229,10 @@ in
           ''
             # Without --flake, nixos-rebuild builds /etc/nixos; before install.ps1 moves the checkout
             # there, that is the image's configuration.nix.
+            set -e
             [ -e /etc/nixos/flake.nix ] || { echo "switch: /etc/nixos holds no flake; rerun install.ps1 to move the checkout there" >&2; exit 1; }
-            exec nixos-rebuild switch --sudo "$@"
+            nixos-rebuild switch --sudo "$@"
+            exec switch-windows
           ''
       ))
     ]
