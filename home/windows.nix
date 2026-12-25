@@ -97,9 +97,11 @@ let
     set -euo pipefail
     errorEcho() { echo "switch-windows: $*" >&2; }
     ${pkgs.coreutils}/bin/cp -r --no-preserve=all ${instructions}/. ${windowsHome}/
-    # Included, so the user's own global Git settings stay theirs.
-    ${lib.getExe pkgs.git} config --file ${windowsHome}/.gitconfig --replace-all \
-      include.path '~/.config/git/autonix' '^~/\.config/git/autonix$'
+    # Included first, so the user's own global Git settings win.
+    gitconfig=$(cat ${windowsHome}/.gitconfig 2>/dev/null || true)
+    if [[ "$gitconfig" != *'~/.config/git/autonix'* ]]; then
+      printf '[include]\n\tpath = ~/.config/git/autonix\n%s\n' "$gitconfig" > ${windowsHome}/.gitconfig
+    fi
     ${merge {
       path = ".claude/settings.json";
       settings = claudeSettings;

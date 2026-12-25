@@ -31,9 +31,9 @@ pin_vibe() {
   python=$(uv python list 3.14 --only-downloads --output-format json | jq -er '.[0].version') || return
   uv pip compile --quiet --no-header --generate-hashes --only-binary :all: \
     --default-index https://pypi.org/simple --python-platform x86_64-pc-windows-msvc \
-    --python-version "$python" - <<<"mistral-vibe==$version" >"$tmp/requirements" || return
+    --python-version "$python" - <<<"mistral-vibe==$version" >"$tmp/partial" || return
+  mv "$tmp/partial" "$tmp/requirements"
   jq -n -c --arg v "$version" --arg p "$python" '{vibe: {version: $v, python: $p}}' >"$tmp/vibe.json"
-  cp "$tmp/requirements" "$requirements"
 }
 
 nix eval --json .#lib.windowsTools >"$tmp/wanted"
@@ -48,4 +48,6 @@ done
 # Tools without a new pin keep their entry; tools dropped from tools.nix lose it.
 jq -s -S --slurpfile old "$lock" --slurpfile wanted "$tmp/wanted" \
   '($old[0] + add) | with_entries(select(.key | in($wanted[0])))' "$tmp"/*.json >"$tmp/lock"
+# Written together at the end, so an interrupted run leaves a matching pair.
+if [ -f "$tmp/requirements" ]; then cp "$tmp/requirements" "$requirements"; fi
 cp "$tmp/lock" "$lock"

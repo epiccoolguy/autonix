@@ -1,7 +1,7 @@
 # Applies the agents' settings and installs the tools pinned in lock.json for the Windows user,
 # without administrator rights. Each version gets its own directory, because Windows can't replace
 # a running .exe.
-exec 9>"${XDG_RUNTIME_DIR:-/tmp}/switch-windows.lock"
+exec 9>/tmp/switch-windows.lock
 flock 9
 
 "$SETTINGS"
@@ -54,17 +54,18 @@ for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 [ -z "$failed" ] || { echo "switch-windows: an install failed; run it again" >&2; exit 1; }
 
 # A virtual environment can't move, so it is built in place and `version` marks it complete.
-vibe="$(jq -r .vibe.version "$LOCK")-$(sha256sum "$REQUIREMENTS" | cut -c1-8)"
+python=$(jq -r .vibe.python "$LOCK")
+vibe="$(jq -r .vibe.version "$LOCK")-$({ echo "$python"; cat "$REQUIREMENTS"; } | sha256sum | cut -c1-8)"
 if [ "$(cat vibe/version 2>/dev/null)" != "$vibe" ]; then
   echo "switch-windows: installing vibe $vibe"
   uv() { "./uv/$(cat uv/version)/uv.exe" --no-config "$@" </dev/null; }
   mkdir -p "vibe/$vibe/bin"
-  cp "$REQUIREMENTS" vibe/requirements.txt
-  uv venv --quiet --clear --managed-python --python "$(jq -r .vibe.python "$LOCK")" "vibe/$vibe/venv"
+  cat "$REQUIREMENTS" >"vibe/$vibe/requirements.txt"
+  uv venv --quiet --clear --managed-python --python "$python" "vibe/$vibe/venv"
   uv pip install --quiet --python "vibe/$vibe/venv" --require-hashes --only-binary :all: \
-    --default-index https://pypi.org/simple -r vibe/requirements.txt
-  # On PATH without the environment's python.exe.
-  cp "vibe/$vibe/venv/Scripts/vibe.exe" "vibe/$vibe/bin/vibe.exe"
+    --default-index https://pypi.org/simple -r "vibe/$vibe/requirements.txt"
+  # On PATH without the environment's python.exe. vibe starts vibe-app-server from its own directory.
+  cp "vibe/$vibe/venv/Scripts/"vibe*.exe "vibe/$vibe/bin/"
   echo "$vibe" >vibe/version
 fi
 
