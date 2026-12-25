@@ -24,6 +24,12 @@ no_runner() {
 while :; do
   # One failed read in hours of waiting is not the check's failure.
   if ! state="$(gh api "$run" --jq '"\(.status) \(.conclusion) \(.run_attempt)"')" || [[ "$state" != completed* ]]; then
+    # No use waiting for the other system's runner once one build has failed.
+    if build_failed; then
+      echo "a build failed" >&2
+      gh run cancel "$1" || true
+      exit 3
+    fi
     sleep "${POLL:-30}"
     continue
   fi
