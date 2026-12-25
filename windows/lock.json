@@ -1,0 +1,35 @@
+{
+  "agy": {
+    "sha256": "9f3b942adc734bc916ee36238b067e23db4aa74da8e444358c0ce131b5e85a48",
+    "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6436761342181376/windows-x64/cli_windows_x64.exe",
+    "version": "1.6.3"
+  },
+  "claude": {
+    "sha256": "3aa9da6362ba934b2fd096415918aab8281aa8c9d0fd03341477de9fbfaf5454",
+    "url": "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.358/win32-x64/claude.exe",
+    "version": "2.1.358"
+  },
+  "codex": {
+    "sha256": "d2a45511115ca306fe7827d55e202af3ac25a200962a6ac4cdbb35a621dcfa8b",
+    "url": "https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-package-x86_64-pc-windows-msvc.tar.gz",
+    "version": "0.180.0"
+  },
+  "gh": {
+    "sha256": "fbf16c540c4c167fd0b55da15e52cd62ee47a36bdb54e3092583699eff301ef7",
+    "url": "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_windows_amd64.zip",
+    "version": "2.108.0"
+  },
+  "git": {
+    "sha256": "d7d89e69855f00e73d957b513c49538a420c465c84b9d212cf1add400eecdf54",
+    "url": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/Git-2.56.1-64-bit.tar.bz2",
+    "version": "2.56.1"
+  },
+  "uv": {
+    "sha256": "b656d0fee47bfac6d2656743c74131b248aaadcfa7359fa0b0c05b07d8ed576a",
+    "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-pc-windows-msvc.zip",
+    "version": "0.13.13"
+  },
+  "vibe": {
+    "version": "3.2.9"
+  }
+}

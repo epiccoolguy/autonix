@@ -164,4 +164,4 @@ $Principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" 
 $Settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName 'autonix-wsl' -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Force | Out-Null
 if ((Get-ScheduledTask -TaskName 'autonix-wsl').State -ne 'Running') { Start-ScheduledTask -TaskName 'autonix-wsl' }
-Write-Host "Next: open 'wsl -d NixOS', then sign in: gh auth login, claude, codex, agy, vibe."
+Write-Host "Next: open 'wsl -d NixOS', run switch-windows, then sign in: gh auth login, claude, codex, agy, vibe."

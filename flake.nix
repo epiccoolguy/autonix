@@ -150,12 +150,23 @@
               ];
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
-              home-manager.users.miguel = import ./home/miguel.nix;
+              home-manager.users.miguel = {
+                imports = [
+                  ./home/miguel.nix
+                  ./home/windows.nix
+                ];
+              };
               home-manager.extraSpecialArgs = { inherit inputs; };
             }
           ];
           specialArgs = { inherit inputs; };
         };
+      };
+
+      # The versions windows/update-lock.sh pins for the Windows side of Miguels-Desktop.
+      windowsTools = import ./windows/tools.nix {
+        agents = llm-agents.packages.x86_64-linux;
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
       };
 
       # `nix flake check` builds every host of the runner's system, so CI needs no host list.
@@ -299,6 +310,39 @@
                 jq -e '.toolPermission == "always-proceed" and (has("permissions") | not)' "$settings" >/dev/null
                 touch "$out"
               '';
+          windows-agents =
+            let
+              pkgs = nixpkgs.legacyPackages.x86_64-linux;
+              miguel = self.nixosConfigurations.Miguels-Desktop.config.home-manager.users.miguel;
+              activate =
+                builtins.replaceStrings [ "/mnt/c/Users/migue" ] [ "." ]
+                  miguel.home.activation.windowsAgents.data;
+            in
+            pkgs.runCommand "windows-agents-test" { nativeBuildInputs = [ pkgs.jaq ]; } ''
+              set -euo pipefail
+              run() { "$@"; }
+              mkdir .claude
+              echo '{"model": "local-model"}' > .claude/settings.json
+              echo '{"numStartups": 3}' > .claude.json
+              ${activate}
+              find . -type f -exec sha256sum {} + | sort > "$TMPDIR/first"
+              ${activate}
+              find . -type f -not -path "./first" -exec sha256sum {} + | sort > "$TMPDIR/second"
+              diff <(grep -v first "$TMPDIR/first") <(grep -vE 'first|second' "$TMPDIR/second")
+
+              jaq -e '.model == "local-model" and .permissions.defaultMode == "bypassPermissions"' .claude/settings.json
+              jaq -e '.numStartups == 3 and .projects["C:/Users/migue"].hasTrustDialogAccepted' .claude.json
+              jaq --from toml -e '.approval_policy == "never" and (has("mcp_servers") | not)' .codex/config.toml
+              jaq --from toml -e '.default_approval_policy == "auto-approve"' .vibe/config.toml
+              jaq -e '.toolPermission == "always-proceed"' .gemini/antigravity-cli/settings.json
+              for f in AGENTS.md .codex/AGENTS.md .vibe/AGENTS.md .gemini/config/AGENTS.md; do
+                grep -q 'native Windows' "$f"
+              done
+              # Settings that point into NixOS would break on Windows.
+              ! grep -rnE '/nix/store|/etc/profiles|/run/current-system|/Users/miguel' \
+                .claude/settings.json .claude.json .codex/config.toml .vibe .gemini/antigravity-cli
+              touch "$out"
+            '';
           # Every host installs exactly the agent CLIs its profile's autonix.agents enables.
           agent-profiles =
             let
