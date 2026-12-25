@@ -11,10 +11,12 @@ import time
 from pathlib import Path
 from typing import Any
 
+BUILD_FAILED = 3  # scripts/await-check.sh
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Commit flake.lock to a bot branch, create or update a pull request, and merge it once its check passes."
+        description="Commit flake.lock to a bot branch, create or update a pull request, and merge it once its check passes, without nixpkgs if that is what breaks it."
     )
     parser.add_argument(
         "--branch",
@@ -54,6 +56,51 @@ def run_output(cmd: list[str]) -> str:
 
 def short(rev: str) -> str:
     return rev[:7] if rev else rev
+
+
+def without_nixpkgs(lockfile: Path, old_ref: str) -> str | None:
+    """The updated lock with the root nixpkgs still at old_ref's; None if that is no other update."""
+    old = json.loads(run_output(["git", "show", f"{old_ref}:{lockfile}"]))
+    new = json.loads(lockfile.read_text())
+    old_node = old["nodes"][old["nodes"]["root"]["inputs"]["nixpkgs"]]
+    name = new["nodes"]["root"]["inputs"]["nixpkgs"]
+    if new["nodes"][name] == old_node:
+        return None
+    new["nodes"][name] = old_node
+    return None if new == old else json.dumps(new, indent=2) + "\n"
+
+
+def check(branch: str) -> tuple[int, str, str]:
+    """Check the pushed HEAD and report on it: await-check's exit code, the run's URL and the commit."""
+    # GITHUB_TOKEN pushes don't trigger pull_request workflows, but a dispatch does.
+    sha = run_output(["git", "rev-parse", "HEAD"])
+    run(["gh", "workflow", "run", "check.yml", "--ref", branch])
+    run_id = ""
+    for _ in range(30):
+        time.sleep(float(os.environ.get("POLL", "10")))
+        run_id = run_output([
+            "gh", "run", "list",
+            "--workflow", "check.yml",
+            "--event", "workflow_dispatch",
+            "--commit", sha,
+            "--json", "databaseId",
+            "--jq", ".[0].databaseId // empty",
+        ])
+        if run_id:
+            break
+    if not run_id:
+        raise SystemExit("error: dispatched check run not found")
+    code = subprocess.run(["scripts/await-check.sh", run_id]).returncode
+    url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}"
+    # Branch rules ignore check runs from dispatched workflows; report the run as the
+    # commit status they do count.
+    run([
+        "gh", "api", f"repos/{{owner}}/{{repo}}/statuses/{sha}",
+        "-f", f"state={'failure' if code else 'success'}",
+        "-f", "context=Check flake",
+        "-f", f"target_url={url}",
+    ])
+    return code, url, sha
 
 
 def build_body(lockfile: Path, old_ref: str = "HEAD") -> str:
@@ -116,8 +163,8 @@ def main() -> int:
         print(f"error: {lockfile} does not exist", file=sys.stderr)
         return 1
 
-    # Build body before switching branches so HEAD still points to base.
-    body = build_body(lockfile)
+    base = run_output(["git", "rev-parse", "HEAD"])
+    body = build_body(lockfile, base)
 
     try:
         run(["git", "config", "user.name", "github-actions[bot]"])
@@ -152,41 +199,31 @@ def main() -> int:
                 "--body", body,
             ])
 
-        # GITHUB_TOKEN pushes don't trigger pull_request workflows, but a dispatch
-        # does. Merge only after that check passes, so a failure turns this run red.
-        sha = run_output(["git", "rev-parse", "HEAD"])
-        run(["gh", "workflow", "run", "check.yml", "--ref", branch])
-        run_id = ""
-        for _ in range(30):
-            time.sleep(10)
-            run_id = run_output([
-                "gh", "run", "list",
-                "--workflow", "check.yml",
-                "--event", "workflow_dispatch",
-                "--commit", sha,
-                "--json", "databaseId",
-                "--jq", ".[0].databaseId // empty",
-            ])
-            if run_id:
-                break
-        if not run_id:
-            print("error: dispatched check run not found", file=sys.stderr)
+        # Shared by both checks, so that waiting for runners fits the job's 6 hours.
+        os.environ.setdefault("RERUN_UNTIL", str(int(time.time()) + 4 * 3600))
+        code, url, sha = check(branch)
+        held_back = ""
+        fallback = without_nixpkgs(lockfile, base) if code == BUILD_FAILED else None
+        if fallback:
+            held_back = url
+            lockfile.write_text(fallback)
+            run(["git", "commit", "--amend", "--no-edit", str(lockfile)])
+            run(["git", "push", "--force-with-lease", "origin", branch])
+            note = f"nixpkgs is held back: the update with it [failed its check]({held_back})."
+            run(["gh", "pr", "edit", branch, "--body", f"{build_body(lockfile, base)}\n\n{note}"])
+            code, url, sha = check(branch)
+        if code:
+            print(f"::error::Not merged: the check failed ({url})", file=sys.stderr)
             return 1
-        run(["scripts/await-check.sh", run_id])
-        # Branch rules ignore check runs from dispatched workflows; report the
-        # passed run as the commit status they do count.
-        repo_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
-        run([
-            "gh", "api", f"repos/{{owner}}/{{repo}}/statuses/{sha}",
-            "-f", "state=success",
-            "-f", "context=Check flake",
-            "-f", f"target_url={repo_url}/actions/runs/{run_id}",
-        ])
-        run(["gh", "pr", "merge", branch, "--rebase", "--delete-branch"])
+        run(["gh", "pr", "merge", branch, "--rebase", "--delete-branch", "--match-head-commit", sha])
     except subprocess.CalledProcessError as e:
         print(f"error: gh operation failed with exit code {e.returncode}", file=sys.stderr)
         return e.returncode
 
+    if held_back:
+        # Merged, but red until nixpkgs moves again: it also carries security updates.
+        print(f"::error::Merged without nixpkgs, which failed its check ({held_back})", file=sys.stderr)
+        return 1
     return 0
 
 
