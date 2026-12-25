@@ -232,7 +232,9 @@ in
             set -e
             [ -e /etc/nixos/flake.nix ] || { echo "switch: /etc/nixos holds no flake; rerun install.ps1 to move the checkout there" >&2; exit 1; }
             nixos-rebuild switch --sudo "$@"
-            exec switch-windows
+            # With arguments it may be a dry run, or a build for another host.
+            [ $# -eq 0 ] || exit 0
+            switch-windows || { echo "switch: NixOS is switched, but Windows is not; run switch-windows again" >&2; exit 1; }
           ''
       ))
     ]

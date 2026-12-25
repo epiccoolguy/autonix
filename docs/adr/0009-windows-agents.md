@@ -12,16 +12,16 @@ Work on Microsoft Access applications needs Windows itself: Access automation ov
 flowchart LR
     F[flake.lock] -->|versions| U[windows/update-lock.sh]
     U -->|URL + SHA-256| L[windows/lock.json]
-    H[home/ settings, instructions, skills] --> A[Home Manager activation]
-    S[switch] --> A -->|copy and merge| P[Windows profile]
-    S --> I[switch-windows]
-    L --> I -->|verify, unpack, PATH| P
+    S[switch] --> I[switch-windows]
+    H[home/ settings, instructions, skills] -->|rendered by Nix| I
+    L --> I
+    I -->|copy, merge, verify, unpack, PATH| P[Windows profile]
 ```
 
-- `home/windows.nix`, imported only by Miguels-Desktop, derives the Windows settings and instructions from the ones NixOS uses and copies them to `C:\Users\migue`. Local settings survive the merge, as on the other hosts. `home/windows/AGENTS.md` adds what differs there.
-- `switch-windows`, which `switch` runs last, installs Claude, Codex, Antigravity, Vibe and the Git, gh and uv they need. `windows/lock.json` pins each at the version `flake.lock` gives NixOS, by SHA-256; the daily update refreshes both files.
-- Each version has its own directory under `~\.local\share\autonix\<tool>`, with a `current` junction on `PATH`, because Windows can't replace a running program. It needs no administrator rights. Self-updaters are off.
-- Vibe comes from PyPI through uv at the pinned version. Its wheel pins every dependency by version, not by hash, and uv picks the Python 3.14 patch release.
+- `home/windows.nix`, imported only by Miguels-Desktop, derives the Windows settings and instructions from the ones NixOS uses; `switch-windows` copies them to `C:\Users\migue`. Local settings survive the merge, as on the other hosts. `home/windows/AGENTS.md` adds what differs there.
+- `switch` runs `switch-windows` last, outside the NixOS activation, so trouble on Windows can't fail the rebuild. It installs Claude, Codex, Antigravity, Vibe and the Git, gh and uv they need. `windows/lock.json` pins each at the version `flake.lock` gives NixOS, by SHA-256; the daily update refreshes both files.
+- Each version has its own directory under `~\.local\share\autonix\<tool>`, with a `current` junction on `PATH`, because Windows can't replace a running program. It needs no administrator rights. Self-updaters are off, and an `.exe` that changed anyway is replaced by the pinned one.
+- Vibe comes from PyPI through uv, with its Python version pinned in `lock.json` and every package pinned by hash in `windows/vibe-requirements.txt`.
 - Left out: MCP servers, Claude plugins and hooks, and `agent-run`. They need Nix paths, bash tooling or mlzw credentials, and the work that uses them stays in WSL.
 - Sign-ins are separate from WSL's, as on every machine (ADR 0002).
 
@@ -33,6 +33,7 @@ flowchart LR
 
 ## Consequences
 
+- The update job trusts a new version's first download and pins its hash, as the flake inputs themselves do; the hash protects every later install.
 - A Windows build that lags its release keeps its previous pin, with a warning in the update job, so it can't block updates for the other hosts.
 - The agents run without permission prompts there too, with the Windows user's full access to files and network shares. Work on copies of data.
 - Removing a tool or setting from the repo leaves its last copy on Windows.

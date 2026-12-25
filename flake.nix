@@ -164,7 +164,7 @@
       };
 
       # The versions windows/update-lock.sh pins for the Windows side of Miguels-Desktop.
-      windowsTools = import ./windows/tools.nix {
+      lib.windowsTools = import ./windows/tools.nix {
         agents = llm-agents.packages.x86_64-linux;
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
       };
@@ -314,22 +314,22 @@
             let
               pkgs = nixpkgs.legacyPackages.x86_64-linux;
               miguel = self.nixosConfigurations.Miguels-Desktop.config.home-manager.users.miguel;
-              activate =
-                builtins.replaceStrings [ "/mnt/c/Users/migue" ] [ "." ]
-                  miguel.home.activation.windowsAgents.data;
             in
             pkgs.runCommand "windows-agents-test" { nativeBuildInputs = [ pkgs.jaq ]; } ''
               set -euo pipefail
-              run() { "$@"; }
+              sed 's|/mnt/c/Users/migue|.|g' ${miguel.lib.autonix.windowsSettings} > "$TMPDIR/settings"
+              mkdir home && cd home
               mkdir .claude
+              printf '[user]\n\tsigningkey = local\n' > .gitconfig
               echo '{"model": "local-model"}' > .claude/settings.json
               echo '{"numStartups": 3}' > .claude.json
-              ${activate}
-              find . -type f -exec sha256sum {} + | sort > "$TMPDIR/first"
-              ${activate}
-              find . -type f -not -path "./first" -exec sha256sum {} + | sort > "$TMPDIR/second"
-              diff <(grep -v first "$TMPDIR/first") <(grep -vE 'first|second' "$TMPDIR/second")
+              bash "$TMPDIR/settings"
+              cp -r . "$TMPDIR/first"
+              bash "$TMPDIR/settings"
+              diff -r . "$TMPDIR/first"
 
+              grep -q 'signingkey = local' .gitconfig
+              grep -q 'path = ~/.config/git/autonix' .gitconfig
               jaq -e '.model == "local-model" and .permissions.defaultMode == "bypassPermissions"' .claude/settings.json
               jaq -e '.numStartups == 3 and .projects["C:/Users/migue"].hasTrustDialogAccepted' .claude.json
               jaq --from toml -e '.approval_policy == "never" and (has("mcp_servers") | not)' .codex/config.toml
@@ -339,8 +339,12 @@
                 grep -q 'native Windows' "$f"
               done
               # Settings that point into NixOS would break on Windows.
-              ! grep -rnE '/nix/store|/etc/profiles|/run/current-system|/Users/miguel' \
-                .claude/settings.json .claude.json .codex/config.toml .vibe .gemini/antigravity-cli
+              if grep -rnE '/nix/store|/etc/profiles|/run/current-system|/Users/miguel' \
+                .claude/settings.json .claude.json .codex/config.toml .vibe/*.toml .gemini/antigravity-cli; then exit 1; fi
+
+              jaq -e 'length == 7 and (del(.vibe) | all(
+                (.url | test("windows|win32|64-bit")) and (.sha256 | test("^[0-9a-f]{64}$"))))' ${./windows/lock.json}
+              grep -q "^mistral-vibe==$(jaq -r .vibe.version ${./windows/lock.json}) " ${./windows/vibe-requirements.txt}
               touch "$out"
             '';
           # Every host installs exactly the agent CLIs its profile's autonix.agents enables.
