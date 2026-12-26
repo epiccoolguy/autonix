@@ -76,6 +76,20 @@
   virtualisation.docker.enable = true;
   virtualisation.containers.enable = true;
 
+  # Containers removed without -v leave their anonymous volumes behind; on WSL they fill the
+  # Windows drive. docker.autoPrune would also remove stopped containers.
+  systemd.services.docker-volume-prune = {
+    description = "Remove unused anonymous Docker volumes";
+    after = [ "docker.service" ];
+    requires = [ "docker.service" ];
+    startAt = "daily";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${lib.getExe config.virtualisation.docker.package} volume prune --force";
+    };
+  };
+  systemd.timers.docker-volume-prune.timerConfig.Persistent = true;
+
   # kind and k3s exhaust the defaults with a few clusters' worth of watchers.
   boot.kernel.sysctl = {
     "fs.inotify.max_user_watches" = 524288;
