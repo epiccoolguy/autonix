@@ -624,8 +624,8 @@ in
   };
 
   # GitHub runs the capability repos' hourly auto-promote only every 4 to 6 hours, so the desktop
-  # starts it until the in-cluster dispatcher exists (mlzw-infra decisions/0068, 2027-01-19 at the
-  # earliest); the workflow itself decides whether anything is promoted. Remove this then.
+  # starts it every 10 minutes until the in-cluster dispatcher exists (mlzw-infra decisions/0068,
+  # 2027-01-19 at the earliest); the workflow itself decides whether anything is promoted. Remove this then.
   systemd.user.services.promote-dispatch = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     Unit = {
       Description = "Start the mlzw repos' auto-promote";
@@ -639,6 +639,10 @@ in
         export GH_TOKEN
         failed=0
         for repo in communications database identity messaging minerva; do
+          # A run waits while another is queued, so starts must not pile up behind busy runners.
+          active="$(gh run list -R "mlzw-dev/mlzw-$repo" --workflow auto-promote.yaml \
+            --json status --jq 'any(.[]; .status != "completed")')" || { failed=1; continue; }
+          [ "$active" = false ] || continue
           gh workflow run auto-promote.yaml -R "mlzw-dev/mlzw-$repo" --ref master || failed=1
         done
         exit "$failed"
@@ -647,8 +651,8 @@ in
     };
   };
   systemd.user.timers.promote-dispatch = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-    Unit.Description = "Hourly start of the mlzw repos' auto-promote";
-    Timer.OnCalendar = "*:41";
+    Unit.Description = "Start of the mlzw repos' auto-promote every 10 minutes";
+    Timer.OnCalendar = "*:01/10";
     Install.WantedBy = [ "timers.target" ];
   };
 }
