@@ -410,6 +410,14 @@
                 python3 ${./scripts}/create_pr_test.py
                 touch "$out"
               '';
+          disk-guard =
+            let
+              pkgs = nixpkgs.legacyPackages.x86_64-linux;
+            in
+            pkgs.runCommand "disk-guard-test" { } ''
+              bash ${./nixos/disk-guard-test.sh} ${./nixos/disk-guard.sh}
+              touch "$out"
+            '';
           agent-run =
             let
               pkgs = nixpkgs.legacyPackages.x86_64-linux;

@@ -81,7 +81,8 @@
   systemd.services.docker-volume-prune = {
     description = "Remove unused anonymous Docker volumes";
     after = [ "docker.service" ];
-    requires = [ "docker.service" ];
+    # Not requires: that would start Docker after disk-guard stopped it.
+    requisite = [ "docker.service" ];
     startAt = "daily";
     serviceConfig = {
       Type = "oneshot";
@@ -89,6 +90,30 @@
     };
   };
   systemd.timers.docker-volume-prune.timerConfig.Persistent = true;
+
+  systemd.services.disk-guard = {
+    description = "Keep the Windows drive from filling up";
+    unitConfig.ConditionPathIsMountPoint = "/mnt/c";
+    startAt = "minutely";
+    serviceConfig = {
+      Type = "oneshot";
+      RuntimeDirectory = "disk-guard";
+      RuntimeDirectoryPreserve = true;
+      TimeoutStartSec = "5min";
+      ExecStart = lib.getExe (
+        pkgs.writeShellApplication {
+          name = "disk-guard";
+          runtimeInputs = [
+            config.virtualisation.docker.package
+            config.systemd.package
+            pkgs.coreutils
+          ];
+          text = builtins.readFile ./disk-guard.sh;
+        }
+      );
+    };
+  };
+  systemd.timers.disk-guard.timerConfig.AccuracySec = "5s";
 
   # kind and k3s exhaust the defaults with a few clusters' worth of watchers.
   boot.kernel.sysctl = {
