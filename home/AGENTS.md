@@ -1,6 +1,6 @@
 # Global Agent Instructions
 
-macOS, or NixOS-WSL on Miguels-Desktop; on macOS the GNU/Linux userland precedes Apple's BSD tools in `PATH` - assume GNU flags either way. Commands run in bash 5 (Claude), zsh with bash-like globbing (Codex, Antigravity), or `/bin/bash` 3.2 (Copilot) - write bash that also runs on 3.2. Scripts use `#!/usr/bin/env bash`, never `/bin/bash` (3.2). On macOS `docker` is podman; its machine is off by default and starts on first use - `podman machine stop` when done. On NixOS `docker` is native.
+macOS, or NixOS-WSL on Miguels-Desktop; on macOS the GNU/Linux userland precedes Apple's BSD tools in `PATH` - assume GNU flags either way. Commands run in bash 5 (Claude), zsh with bash-like globbing (Codex, Antigravity), or `/bin/bash` 3.2 (Copilot) - write bash that also runs on 3.2. Scripts use `#!/usr/bin/env bash`, never `/bin/bash` (3.2). On macOS `docker` is podman; its machine is off by default and starts on first use - `podman machine stop` when done. On NixOS `docker` is native. Remove throwaway containers with their volumes: `docker rm -fv`, even if started with `--rm`, and `docker compose down -v` only if its named volumes are throwaway too.
 
 ## Always
 
