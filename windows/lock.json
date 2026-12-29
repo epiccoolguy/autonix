@@ -1,8 +1,8 @@
 {
   "agy": {
-    "sha256": "a96005a611213c9136a0d54c3b842076c2ee93ee7fd40455e24bd84da1203018",
-    "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/windows-x64/cli_windows_x64.exe",
-    "version": "1.6.4"
+    "sha256": "65be95b087d25a79a05454a0ecf20c55f17268f162f95f908ce926acc3379954",
+    "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-6320729260687360/windows-x64/cli_windows_x64.exe",
+    "version": "1.6.5"
   },
   "claude": {
     "sha256": "3aa9da6362ba934b2fd096415918aab8281aa8c9d0fd03341477de9fbfaf5454",
