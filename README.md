@@ -20,6 +20,8 @@ Automatically set up a system using Nix.
 
    The bootstrap also creates `/etc/nix-darwin.worktrees`, owned by the current user, so agents can create isolated worktrees beside the checkout.
 
+The `AS33AI` profile includes JFrog CLI (`jf`). Authenticate to Artifactory separately before using it with private repositories; the flake does not configure credentials.
+
 ## Windows (NixOS-WSL)
 
 `Miguels-Desktop` is a Windows PC running [NixOS-WSL](https://github.com/nix-community/NixOS-WSL), for heavy mlzw work and long-running agent sessions; [ADR 0002](docs/adr/0002-windows-nixos-wsl.md) records why. In an administrator PowerShell, run:
