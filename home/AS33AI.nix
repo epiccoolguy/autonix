@@ -27,6 +27,7 @@ in
   imports = [ ./common.nix ];
 
   home.packages = with pkgs; [
+    jfrog-cli
     sonarqube-cli
     sonar-scanner-cli
   ];
