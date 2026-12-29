@@ -352,6 +352,8 @@
             let
               inherit (nixpkgs) lib;
               pkgs = nixpkgs.legacyPackages.x86_64-linux;
+              corporate = self.darwinConfigurations.MPCE-MBP-HKDC2N1VJ4.config.home-manager.users.AS33AI;
+              personal = self.darwinConfigurations."Miguels-MacBook-Air".config.home-manager.users.miguel;
               clis = {
                 claude-code = "claude";
                 "claude-code@latest" = "claude";
@@ -393,6 +395,11 @@
               );
             in
             assert lib.assertMsg (extra == [ ]) (lib.concatStringsSep "; " extra);
+            assert lib.assertMsg (
+              lib.hasInfix "plugin enable computer-use" corporate.home.activation.githubCopilotCliPlugins.data
+              && lib.hasInfix "plugin enable browser-use" corporate.home.activation.githubCopilotCliPlugins.data
+              && !(personal.home.activation ? githubCopilotCliPlugins)
+            ) "Copilot built-in plugins must be enabled only for the corporate profile";
             pkgs.runCommand "agent-profiles" { } "touch $out";
           daily-update =
             let

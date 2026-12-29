@@ -110,6 +110,13 @@ in
     force = true;
   };
 
+  # Plugin enablement is CLI-managed state, so use Copilot's supported command.
+  home.activation.githubCopilotCliPlugins = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    copilot=/opt/homebrew/bin/copilot
+    "$copilot" plugin enable computer-use
+    "$copilot" plugin enable browser-use
+  '';
+
   # Copilot sessions read user instructions from ~/.copilot/instructions, not the VS Code
   # profile. `sonar integrate copilot` writes its own sonarqube.instructions.md there.
   home.file.".copilot/instructions/sonarqube-code.instructions.md".source =
