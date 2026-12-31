@@ -1,8 +1,8 @@
 {
   "agy": {
-    "sha256": "65be95b087d25a79a05454a0ecf20c55f17268f162f95f908ce926acc3379954",
-    "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-6320729260687360/windows-x64/cli_windows_x64.exe",
-    "version": "1.6.5"
+    "sha256": "f18b9a1d03728bf95d69d9ad133a7588ef48f631b4a7920f25c8e96e7bb10d67",
+    "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.7-6098544143237120/windows-x64/cli_windows_x64.exe",
+    "version": "1.6.7"
   },
   "claude": {
     "sha256": "3aa9da6362ba934b2fd096415918aab8281aa8c9d0fd03341477de9fbfaf5454",
@@ -30,7 +30,7 @@
     "version": "0.14.0"
   },
   "vibe": {
-    "python": "3.14.10",
-    "version": "3.2.9"
+    "python": "3.14.11",
+    "version": "3.2.10"
   }
 }
