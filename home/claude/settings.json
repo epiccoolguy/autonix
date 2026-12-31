@@ -139,7 +139,7 @@
   "theme": "auto",
   "editorMode": "normal",
   "verbose": false,
-  "preferredNotifChannel": "ghostty",
+  "preferredNotifChannel": "auto",
   "switchModelsOnFlag": false,
   "remoteControlAtStartup": true,
   "crossSessionInbound": "accept",
