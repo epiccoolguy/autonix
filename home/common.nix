@@ -685,11 +685,11 @@ in
     inherit (config.lib.autonix) trustedFolders;
   };
 
-  # Matches the Ghostty settings in miguel.nix where Terminal.app can.
+  # Basic is the Terminal.app profile that follows the system appearance.
   targets.darwin.defaults = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     "com.apple.Terminal" = {
-      "Default Window Settings" = "GitHub Dark Default";
-      "Startup Window Settings" = "GitHub Dark Default";
+      "Default Window Settings" = "Basic";
+      "Startup Window Settings" = "Basic";
       NSUserKeyEquivalents = {
         "Show Previous Tab" = "@~←";
         "Show Next Tab" = "@~→";
@@ -699,49 +699,17 @@ in
 
   # Profiles are entries of one "Window Settings" dictionary: -dict-add keeps
   # the others, which targets.darwin.defaults would replace.
-  home.activation.terminalProfiles = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
-    let
-      profile =
-        name: hash:
-        pkgs.runCommand "terminal-profile.plist"
-          {
-            nativeBuildInputs = [ pkgs.python3 ];
-            src = pkgs.fetchurl {
-              name = "theme.terminal";
-              url = "https://raw.githubusercontent.com/mbadolato/iTerm2-Color-Schemes/76947939522a9f595f907b032e9afc0f9ccdd3d1/terminal/${
-                lib.replaceStrings [ " " ] [ "%20" ] name
-              }.terminal";
-              inherit hash;
-            };
-          }
-          ''
-            python3 - <<'EOF'
-            import os, plistlib
-            with open(os.environ["src"], "rb") as f:
-                profile = plistlib.load(f)
-            # Same color as the text, which Terminal does not invert when selected.
-            del profile["SelectionColor"]
-            profile["useOptionAsMetaKey"] = True
-            # Claude Code only rings the bell when it is inaudible; bounce the Dock icon.
-            profile["Bell"] = False
-            profile["BellBounce"] = True
-            with open(os.environ["out"], "wb") as f:
-                plistlib.dump(profile, f)
-            EOF
-          '';
-    in
-    lib.hm.dag.entryBetween [ "setDarwinDefaults" ] [ "writeBoundary" ] (
-      lib.concatStrings (
-        lib.mapAttrsToList
-          (name: hash: ''
-            run /usr/bin/defaults write com.apple.Terminal "Window Settings" -dict-add "${name}" "$(<${profile name hash})"
-          '')
-          {
-            "GitHub Light Default" = "sha256-016dB9ZWXFjiznu7S4cLbEyw/4F7lS3ueBpwQfOsw1Q=";
-            "GitHub Dark Default" = "sha256-Li90/VkSqG8fBVkr0oY23hiZPIcP9S+rtWbBgs3w600=";
-          }
-      )
-    )
+  # Claude Code only rings the bell when it is inaudible; bounce the Dock icon.
+  home.activation.terminalProfile = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
+    lib.hm.dag.entryBetween [ "setDarwinDefaults" ] [ "writeBoundary" ] ''
+      run /usr/bin/defaults write com.apple.Terminal "Window Settings" -dict-add Basic "$(
+        /usr/bin/plutil -replace useOptionAsMetaKey -bool true -o - \
+          "/System/Applications/Utilities/Terminal.app/Contents/Resources/Initial Settings/Basic.terminal" |
+          /usr/bin/plutil -replace Bell -bool false -o - - |
+          /usr/bin/plutil -replace BellBounce -bool true -o - - |
+          /usr/bin/plutil -convert xml1 -o - -
+      )"
+    ''
   );
 
   # Claude keeps folder trust in ~/.claude.json, next to its other local state.
