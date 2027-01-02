@@ -1,4 +1,5 @@
 {
+  inputs,
   ...
 }:
 let
@@ -17,6 +18,10 @@ in
     "copilot-cli"
     "soapui"
   ];
+
+  homebrew.brews = [ "foundrylocal" ];
+
+  nix-homebrew.taps."microsoft/homebrew-foundrylocal" = inputs.homebrew-foundrylocal;
 
   nix.extraOptions = ''
     ssl-cert-file = ${certPath}

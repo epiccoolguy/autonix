@@ -23,6 +23,8 @@
     homebrew-cask.flake = false;
     homebrew-bundle.url = "github:homebrew/homebrew-bundle";
     homebrew-bundle.flake = false;
+    homebrew-foundrylocal.url = "github:microsoft/homebrew-foundrylocal";
+    homebrew-foundrylocal.flake = false;
     homebrew-mssql.url = "github:microsoft/homebrew-mssql-release";
     homebrew-mssql.flake = false;
     homebrew-betterdisplay.url = "github:waydabber/homebrew-betterdisplay";
@@ -44,6 +46,7 @@
       homebrew-core,
       homebrew-cask,
       homebrew-bundle,
+      homebrew-foundrylocal,
       homebrew-mssql,
       homebrew-betterdisplay,
       nix-vscode-extensions,
@@ -87,6 +90,7 @@
                   "homebrew/homebrew-core" = homebrew-core;
                   "homebrew/homebrew-cask" = homebrew-cask;
                   "homebrew/homebrew-bundle" = homebrew-bundle;
+                  "microsoft/homebrew-foundrylocal" = homebrew-foundrylocal;
                   "microsoft/homebrew-mssql-release" = homebrew-mssql;
                   "waydabber/homebrew-betterdisplay" = homebrew-betterdisplay;
                 };
