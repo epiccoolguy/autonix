@@ -12,6 +12,7 @@ The local secret scan is `sonar analyze secrets`. `sonarqube_analyzeFile` is pro
 1. For each changed source file, call `sonarqube_analyzeFile` (SonarQube for IDE), then read its findings with `problems` for that file. Findings arrive asynchronously; if only compiler errors are listed, check again. If the tool is unavailable outside VS Code, skip this step and say so.
 2. Run `sonar analyze secrets <changed-files>` before committing. Do not assume the global pre-push hook covers repositories with a local `core.hooksPath` (such as Husky).
 3. Before pushing, use `search_sonar_issues_in_projects` to check the latest server-side issues for touched files when MCP is available. When reviewing an existing pull request, also use `get_project_quality_gate_status` with its SonarQube PR key from `list_pull_requests`. Resolve project keys with `sonar list projects -q <repo-name>` and verify the exact match; never guess them.
+   If no exact project is available for the repository (for example, it is not onboarded to the corporate SonarQube instance), skip the server-side lookup and report it as not applicable, not as a clean result. Do not guess a key or query an unrelated project. If the repository should be onboarded or access is unexpectedly missing, report the lookup as blocked instead.
 4. If MCP is unavailable or policy-denied, use the CLI to check the touched files, one file per invocation:
 
    ```sh
