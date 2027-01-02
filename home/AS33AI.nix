@@ -131,6 +131,7 @@ in
     REQUESTS_CA_BUNDLE = certPath;
     CURL_CA_BUNDLE = certPath;
     AWS_CA_BUNDLE = certPath;
+    ORT_DISABLE_TELEMETRY = "1";
     JAVA_TOOL_OPTIONS = "-Djavax.net.ssl.trustStore=${trustStorePath} -Djavax.net.ssl.trustStorePassword=changeit";
   };
 
